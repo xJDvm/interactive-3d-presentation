@@ -139,6 +139,7 @@ function tomaDe(e: IdEscena, i: number): Toma | undefined {
       const k = i >> 2, lado = k % 2 ? 0.8 : -0.8, tema = ENCUESTAS[k]?.tema, dz = (ENCUESTAS[k]?.opciones.length ?? 3) < 3 ? -3 : 0;
       return [
         tema === 'mensaje' ? { pos: [2.6, 3.4, 13.5], mira: [0.6, 3.5, 0], hasta: { pos: [0.3, 3.4, 11.4], mira: [0.1, 3.4, 0] }, luna: [0.8, 0.5, 0.7], cine: true, seco: true }
+          : tema === 'gala' ? { pos: [0.6, 2.9, 12], mira: [-1.2, 2.75, 0], hasta: { pos: [0.1, 2.5, 9], mira: [-1.25, 2.5, 0] }, luna: [0.84, 0.3, 0.7], seco: true }
           : { pos: [-1.5, 3.0, 12.5], mira: [0, 2.7, 0], hasta: { pos: [0.6, 2.9, 10.2], mira: [0.2, 2.6, 0] }, luna: [0.74, 0.45, 0.95], seco: true },
         { pos: [0, 4.7, 19 + dz], mira: [0, 4.1, 0], luna: [lado, 0.3, 1.0] },
         { pos: [0, 4.9, 18 + dz], mira: [0, 4.2, 0], hasta: { pos: [0, 4.8, 17 + dz], mira: [0, 4.2, 0] }, luna: [lado, 0.36, 1.1] },
@@ -296,6 +297,9 @@ const equipo = new Equipo(); let avanceEnviado = '';
 const enEquipo = () => { const { m: { vista: v }, i } = actual(); return v.tipo === 'toques' || v.tipo === 'globo' || (v.tipo === 'aviones' && i > 0) || (v.tipo === 'puente' && !v.juego); };
 const juegos = new Juegos('puntos-' + sala, HISTORIA.flatMap((x) => x.momentos).filter((x) => segundosDe(x.vista)).map((x) => x.vista.tipo));
 const esJuego = (id = dicho.id) => id.startsWith('juego-');
+/** Las dinámicas de la Luna suman hasta que se anuncia quién ganó; después, el total ya no se mueve. */
+const PODIO = PASOS.findIndex(({ m: { vista: v } }) => v.tipo === 'tabla' && v.final);
+const daPuntos = () => (PODIO < 0 || paso < PODIO) && !esJuego(actual().m.id) && actual().m.vista.tipo !== 'encuesta';
 let marcadorEn = 0, revelo = false;
 // Si la frase es larga, los teléfonos necesitan saber que la computadora sigue ahí
 setInterval(() => { if (enCalma) calma(true); }, 10000);
@@ -366,7 +370,7 @@ function ir(n: number, o: { inmediato?: boolean; callado?: boolean } = {}) {
 }
 /** La galería lleva quiénes dibujaron, que solo se sabe aquí. */
 function mandarVista() {
-  const v = actual().m.vista; const vista: Vista & Precarga = v.tipo === 'galeria' ? { ...v, autores: gente.filter((p) => juegos.ronda.has(p.id)).map(({ id, nombre, color }) => ({ id, nombre, color })) } : { ...v };
+  const v = actual().m.vista; const vista: Vista & Precarga = v.tipo === 'galeria' ? { ...v, autores: dibujos.orden().flatMap((q) => gente.filter((p) => p.id === q && juegos.ronda.has(q))).map(({ id, nombre, color }) => ({ id, nombre, color })) } : { ...v };
   // Los teléfonos guardan desde el principio la foto que van a limpiar
   vista.precarga = FOTOS.filter((f) => f.src && f.revelar === 'todos').map((f) => f.src);
   red.enviar({ t: 'vista', vista });
@@ -405,10 +409,10 @@ const siguiente = () => {
 // Va antes de la red: usa invitados de mentira que no deben mezclarse con los de verdad
 {
   const x = { id: '-', nombre: 'Luz', color: 0, listo: false, conectada: true }, quitar = reacciones.muestra(), quitarTomate = tomates.muestra();
-  bichos.poner([x]); final.ponerDeseos([{ ...x, texto: 'Luz' }]);
+  bichos.poner([x]); final.ponerDeseos([{ ...x, texto: 'Luz' }]); dibujos.retratar(x.id, [[4, 20, 20, 90, 90]], COLORES[0], 'Luz');
   arena.gente = [{ id: x.id, color: COLORES[0], gana: true, alto: 1 }]; arena.actualizar(0, 0, '', 0, 0);
-  await calentar(render, comp, escena, camara, MUNDOS.map(([m, x0]) => ({ raiz: m.raiz, x: x0 })), [cielo.raiz, luna.raiz, bichos.raiz, reacciones.raiz, tomates.raiz, heraldo.raiz, heraldo.telon]);
-  quitar(); quitarTomate(); final.ponerDeseos([]); arena.gente = []; arena.actualizar(0, 0, '', 0, 0);
+  await calentar(render, comp, escena, camara, MUNDOS.map(([m, x0]) => ({ raiz: m.raiz, x: x0 })), [cielo.raiz, luna.raiz, bichos.raiz, reacciones.raiz, tomates.raiz, dibujos.raiz, heraldo.raiz, heraldo.telon]);
+  quitar(); dibujos.vaciar(); quitarTomate(); final.ponerDeseos([]); arena.gente = []; arena.actualizar(0, 0, '', 0, 0);
   bichos.poner([]); bichos.actualizar(0, 0, false, camara, innerHeight);
 }
 
@@ -416,6 +420,7 @@ const siguiente = () => {
 let gente: Invitado[] = [];
 const aviso = (x: string | null) => { $('aviso').hidden = !x; $('aviso').textContent = x ?? ''; };
 const red = new Conexion(sala, () => ({ t: 'hola', rol: 'anfitrion', llave }), (m) => {
+  if ((m.t === 'reaccion' || (m.t === 'toque' && m.n) || (m.t === 'dibujo' && m.trazos.length)) && daPuntos()) juegos.participar(actual().m.id, m.id, m.t === 'dibujo');
   switch (m.t) {
     case 'gente': {
       const antes = new Set(gente.filter((p) => p.conectada).map((p) => p.id));
@@ -459,7 +464,7 @@ const red = new Conexion(sala, () => ({ t: 'hola', rol: 'anfitrion', llave }), (
       if (actual().m.vista.tipo === 'retrato') { if (juegos.fase === 'jugando' && !m.trazos.length) { dibujos.descolgar(m.id); juegos.ronda.delete(m.id); } else if (juegos.fase === 'jugando') { dibujos.retratar(m.id, m.trazos, COLORES[p.color], p.nombre); juegos.poner(m.id, 1); sonido.efecto('dibujo', 900, (f) => f.votar(3, 0.4)); } break; }
       if (m.trazos.length) dibujos.poner(m.trazos, COLORES[p.color], p.nombre, bichos.enPantalla(m.id, camara)); bichos.brincar(m.id); sonido.efecto('dibujo', 200, (f) => f.linterna(0.6)); break;
     }
-    case 'elige': juegos.elegir(m.id, m.quien); bichos.brincar(m.id); sonido.efecto('voto', 120, (f) => f.votar(2)); break;
+    case 'elige': juegos.elegir(m.id, m.quien); if (!m.quien) break; bichos.brincar(m.id); sonido.efecto('voto', 120, (f) => f.votar(2)); break;
     case 'puntos': {
       const antes = juegos.ronda.get(m.id) ?? 0; juegos.poner(m.id, m.n);
       if (m.n > antes) { bichos.brincar(m.id); if (juegos.cual === 'estrellas') { const q = bichos.enPantalla(m.id, camara); reacciones.lanzar('estrella', q.x * mitad() * camara.aspect, q.y * mitad()); } sonido.efecto('puntos', 120, (f) => f.votar(Math.min(4, Math.floor(m.n / 6)), 0.6)); } break;
@@ -468,11 +473,13 @@ const red = new Conexion(sala, () => ({ t: 'hola', rol: 'anfitrion', llave }), (
     case 'cuadrito': revelado.listo(m.id, m.i); break;
     case 'luz': if (actual().m.vista.tipo === 'luces' && !luces.has(m.id)) { luces.add(m.id); bichos.brincar(m.id); sonido.campana(luces.size + 1, 0.16); pintarLuces(); } break;
     // Al votar vuelan por la parte de abajo, para no tapar las torres
-    case 'mover': bichos.mover(m.id, m.x, actual().m.vista.tipo === 'encuesta' ? 0.42 + m.y * 0.5 : m.y); break;
+    case 'mover': if (actual().m.vista.tipo === 'galeria' && !enCalma) guiadas.set(m.id, { x: m.x, y: m.y, tm });
+      bichos.mover(m.id, m.x, actual().m.vista.tipo === 'encuesta' ? 0.42 + m.y * 0.5 : m.y); break;
     case 'votos': {
       const antes = votacion.conteos[m.encuesta] ?? [], i = m.conteo.findIndex((n, k) => n > (antes[k] ?? 0));
       if (i >= 0) sonido.efecto('voto', 120, (f) => f.votar(i));
-      votacion.conteos[m.encuesta] = m.conteo; break;
+      votacion.conteos[m.encuesta] = m.conteo;
+      const c = ENCUESTAS.find((x) => x.id === m.encuesta)?.correcta; if (m.quienes && typeof c === 'number') juegos.responder(m.encuesta, m.quienes, c); break;
     }
     case 'deseos': {
       if (m.deseos.length) sonido.efecto('linterna', 400, (f) => f.linterna());
@@ -553,6 +560,25 @@ function mandarMarcador() {
   marcadorEn = 0; const { m: { vista } } = actual();
   red.enviar({ t: 'marcador', marcador: { filas: juegos.filas(compiten().map((p) => p.id)), fase: vista.tipo === 'tabla' && vista.final ? (revelo ? 'podio' : 'cerrado') : vista.tipo === 'tabla' && !juegos.exito ? 'perdido' : juegos.fase } });
 }
+/** Votación de los retratos: por dónde lleva cada quien su luciérnaga, de -1 a 1 dentro de la galería. */
+const guiadas = new Map<string, { x: number; y: number; tm: number }>(); let posando = false;
+/** Cada luciérnaga sigue al dedo; al soltarla se posa sobre el retrato que eligió, y las que faltan por votar esperan abajo. */
+function posar() {
+  const vota = actual().m.vista.tipo === 'galeria'; dibujos.detras = vota;
+  if (!vota) { if (posando) { posando = false; guiadas.clear(); bichos.posadas.clear(); bichos.destino.clear(); } return; }
+  posando = true; const con = conectados(), z = dibujos.zona, a = mitad(), faltan = con.filter((p) => !juegos.eleccion(p.id)), turno = new Map<string, number>(), paso = Math.min(1.1, (z.w * 1.05) / Math.max(1, faltan.length));
+  for (const p of con) {
+    const g = guiadas.get(p.id), q = juegos.eleccion(p.id), s = q && dibujos.sitio(q); let x: number, y: number, posada = { esc: 0.75, nombre: true };
+    if (juegos.fase === 'jugando' && g && tm - g.tm < 0.8) { x = z.x + (g.x * z.w) / 2; y = z.y - (g.y * z.h) / 2; }
+    else if (s) {
+      // Hasta cuatro por fila en el borde de arriba, como pájaros en un cable
+      const k = turno.get(q) ?? 0, n = juegos.votos(q), f = Math.floor(k / 4), en = Math.min(4, n - f * 4); turno.set(q, k + 1);
+      x = s.x + ((k % 4) - (en - 1) / 2) * s.w * 0.46; y = s.y + s.h * (0.98 - f * 0.3); posada = { esc: Math.min(0.75, s.w * 0.9), nombre: false };
+    } else { if (faltan.length > 6) posada = { esc: 0.56, nombre: true }; x = z.x + (faltan.indexOf(p) - (faltan.length - 1) / 2) * paso; y = Math.max(-a * 0.84, z.y - z.h / 2 - a * 0.09); }
+    // Un poco más cerca de la cámara que los retratos, en el mismo punto de la pantalla
+    bichos.posadas.set(p.id, posada); bichos.destino.set(p.id, V(x, y, -8).multiplyScalar(7 / 8).applyMatrix4(camara.matrixWorld));
+  }
+}
 function competir(dt: number) {
   const { e, i, m: { vista } } = actual(), juega = !!segundosDe(vista), ve = juega || vista.tipo === 'tabla', con = compiten(), ids = con.map((p) => p.id), podio = e.id === 'juego' && (i === 4 || i === 5), retratos = vista.tipo === 'retrato' || vista.tipo === 'galeria';
   $('marcador').hidden = !ve || !con.length || !juegos.exito && !juega || (podio && !revelo) || (juega && (enCalma || sonido.hablando)); $('ganador').hidden = !(podio && revelo && con.length);
@@ -610,7 +636,7 @@ function pintarSobre(t: number) {
 $('ayuda').innerHTML = `<div><h2>Controles</h2><dl>
 <dt>→ o espacio</dt><dd>Siguiente momento</dd><dt>←</dt><dd>Momento anterior</dd><dt>R</dt><dd>Repetir la voz</dd>
 <dt>S</dt><dd>Subtítulos</dd><dt>M</dt><dd>Música</dd><dt>Q</dt><dd>Mostrar u ocultar el QR</dd><dt>F</dt><dd>Pantalla completa</dd>
-<dt>Inicio</dt><dd>Volver al principio</dd><dt>Mayús + X</dt><dd>Borrar votos, deseos y puntos de los ensayos</dd><dt>H</dt><dd>Esta ayuda</dd></dl></div>`;
+<dt>Mayús + Z</dt><dd>Volver al principio, sin borrar nada</dd><dt>Mayús + X</dt><dd>Borrar votos, deseos y puntos de los ensayos</dd><dt>H</dt><dd>Esta ayuda</dd></dl></div>`;
 addEventListener('keydown', (ev) => {
   if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
   const k = ev.key;
@@ -618,6 +644,7 @@ addEventListener('keydown', (ev) => {
   if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(k)) { ev.preventDefault(); if (!ev.repeat) { sonido.activar(); ir(paso - 1); } return; }
   switch (k.toLowerCase()) {
     case 'home': ir(0); break;
+    case 'z': if (ev.shiftKey && !ev.repeat) { $('ayuda').hidden = true; ir(0); } break;
     case 'r': sonido.activar(); decir(); break;
     case 's': subtitulos = !subtitulos; localStorage.setItem('subtitulos', subtitulos ? '1' : '0'); pintarSubtitulo(); break;
     case 'm': sonido.musica = !sonido.musica; break;
@@ -686,7 +713,7 @@ function avanzar(dt: number) {
 
   bichos.tam = e.id === 'juego' ? 1.35 : 1;
   bichos.actualizar(dt, t, !k.cine && e.id !== 'recuerdos' && (e.id !== 'final' || i >= 2) && !(e.id === 'puente' && i === 2), camara, innerHeight * calidad);
-  pintarSobre(t); dibujos.actualizar(dt, t, mitad() * camara.aspect, mitad());
+  posar(); pintarSobre(t); dibujos.actualizar(dt, t, mitad() * camara.aspect, mitad());
   reacciones.actualizar(dt, t, mitad());
   brillo.strength = mezclar(brillo.strength, e.id === 'final' || e.id === 'mensajes' ? 0.42 : 0.34, 1 - Math.exp(-2 * dt));
 }

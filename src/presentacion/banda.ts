@@ -18,7 +18,7 @@ export function temaDe(e: IdEscena, i: number, clase?: 'helado' | 'mensaje' | 'g
     case 'qr': return 'fiesta';
     case 'puente': return i < 2 ? 'accion' : 'amor';
     case 'cancha': return (['accion', 'accion', 'lenta', 'paseo', 'triste', 'fiesta', 'accion'] as Tema[])[i] ?? 'accion';
-    case 'encuesta': return ([clase === 'mensaje' ? 'suspenso' : 'paseo', clase === 'gala' ? 'jazz' : 'duda', 'suspenso', 'paseo'] as Tema[])[i % 4];
+    case 'encuesta': return ([clase === 'mensaje' ? 'suspenso' : clase === 'gala' ? 'jazz' : 'paseo', clase === 'gala' ? 'jazz' : 'duda', 'suspenso', 'paseo'] as Tema[])[i % 4];
     case 'mensajes': case 'recuerdos': return 'amor';
     case 'pool': return 'jazz';
     case 'familia': return i < 2 ? 'suspenso' : 'paseo';

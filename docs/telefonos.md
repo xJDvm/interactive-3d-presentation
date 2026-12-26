@@ -39,10 +39,10 @@ Una estrella fugaz con corona interrumpe la historia y pone a todos a competir. 
 |---|---|---|
 | Puente | Clavas tablas contra el reloj | Más tablas |
 | Estrellas | Llevas tu luciérnaga a las doradas; las rojas restan | Más estrellas |
-| Retrato | Dibujas al Heraldo y luego votas por otro. Nadie vota por el suyo, salvo que esté a solas en la sala | Más votos: se cuentan en vivo sobre cada retrato y el ganador lleva corona |
+| Retrato | Dibujas al Heraldo y luego llevas tu luciérnaga hasta el retrato que más te gusta; están en el mismo sitio que en la pantalla grande, donde se la ve volar y posarse. Nadie vota por el suyo, salvo que esté a solas en la sala | Más votos: se cuentan en vivo sobre cada retrato y el ganador lleva corona |
 | Reflejos | Tocas solo cuando se ilumina | El más rápido |
 
-- Cada ronda reparte hasta 100 puntos y el podio corona a quien más sume. Al final sale el total de todas las pruebas; si hay empate, la corona se comparte.
+- Cada prueba del Heraldo reparte hasta 100 puntos. Con la Luna, acertar una pregunta vale 20 y participar en una dinámica hasta 5: un punto por toque o lanzamiento, o los 5 por un dibujo. Lo que pasa después del podio ya no suma. El podio corona a quien más sume. Al final sale el total de todo; si hay empate, la corona se comparte.
 - En el retrato, dibujar vale 1 y cada voto 2; quien más junta se lleva los 100 y los demás, su proporción.
 - Quien jugó y tiene el teléfono dormido al final sigue contando para la corona.
 - **Entrada del Heraldo** (`IRRUPCION` en `src/presentacion/mundo/heraldo.ts`): se corta la música, se oye su voz a oscuras, cae en el centro y luego se va a su esquina. Solo ocurre cuando no estaba ya en pantalla.

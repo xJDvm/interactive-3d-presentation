@@ -70,6 +70,7 @@ pc.mandar({ t: 'vista', vista: ENC }); await a.espera('vista', (m) => m.vista.ti
 a.mandar({ t: 'voto', encuesta: 'e1', opcion: 0 }); a.mandar({ t: 'voto', encuesta: 'e1', opcion: 1 });
 b.mandar({ t: 'voto', encuesta: 'e1', opcion: 1 }); b.mandar({ t: 'voto', encuesta: 'e1', opcion: 9 });
 await pc.espera('votos', (m) => m.conteo[0] === 0 && m.conteo[1] === 2);
+assert.deepEqual(pc.ultimo('votos').quienes, { 'prueba-1': 1, 'prueba-2': 1 }, 'la computadora sabe quién votó qué'); await a.espera('votos', (m) => m.conteo[1] === 2); assert.equal(a.msgs.some((m) => m.quienes), false, 'los teléfonos no');
 a.mandar({ t: 'voto', encuesta: 'e1', opcion: -1 }); await pc.espera('votos', (m) => m.conteo[1] === 1); const van = pc.msgs.length;
 a.mandar({ t: 'voto', encuesta: 'e1', opcion: 1 }); await pc.espera('votos', (m) => m.conteo[1] === 2 && pc.msgs.indexOf(m) >= van);
 pc.mandar({ t: 'vista', vista: { ...ENC, cerrada: true } }); await a.espera('vista', (m) => m.vista.cerrada);

@@ -3,7 +3,10 @@ import type { Marcador, Vista } from '../compartido/protocolo';
 /** Lo que se espera de cada persona: es poco, pero tienen que ayudar todos. */
 const CUOTA: Record<string, number> = { puente: 40, estrellas: 5, reflejos: 110 };
 
-/** Puntos de los minijuegos. En cada uno, quien queda primero gana 100 y los demás en proporción, para que todos los juegos valgan igual. */
+/** Lo que valen las dinámicas de la Luna: acertar una pregunta y, como mucho, participar en un momento. Una prueba del Heraldo vale hasta 100. */
+const ACIERTO = 20, PARTICIPAR = 5;
+
+/** Puntos de toda la función. En cada minijuego, quien queda primero gana 100 y los demás en proporción, para que todos los juegos valgan igual. */
 export class Juegos {
   /** Lo hecho por cada quien en el juego de ahora: golpes, estrellas o puntos de reflejos. */
   ronda = new Map<string, number>();
@@ -18,7 +21,7 @@ export class Juegos {
   trampa = false;
   exito = true;
   private intentos: Record<string, number> = {};
-  /** juego → persona → puntos. Repetir un juego reemplaza su resultado, no lo suma dos veces. */
+  /** juego, pregunta o momento → persona → puntos. Repetirlo reemplaza su resultado, no lo suma dos veces. */
   private hechos: Record<string, Record<string, number>>;
   /** El juego que se pierde la primera vez, al azar; queda vacío en cuanto la sala pierde uno, por trampa o de verdad. */
   private trampera: string;
@@ -46,7 +49,10 @@ export class Juegos {
     return this.trampa ? 0.92 * (1 - Math.exp(-1.8 * a)) : this.faltan().length ? Math.min(0.9, a) : a;
   }
   private elegidos = new Map<string, string>();
-  elegir(id: string, quien: string) { if (this.fase === 'jugando' && this.cual === 'galeria' && (id !== quien || this.gente.length === 1) && this.ronda.has(quien)) this.elegidos.set(id, quien); }
+  elegir(id: string, quien: string) { if (this.fase === 'jugando' && this.cual === 'galeria' && (id !== quien || this.gente.length === 1) && this.ronda.has(quien)) this.elegidos.set(id, quien);
+    else if (this.fase === 'jugando' && !quien) this.elegidos.delete(id); }
+  /** El retrato que eligió, si su voto cuenta. */
+  eleccion(id: string) { const q = this.elegidos.get(id); return q !== id || this.gente.length === 1 ? q : undefined; }
   /** Cuántos tienen por quién votar: el autor del único retrato no, salvo que esté a solas. */
   electores() { return this.gente.filter((id) => [...this.ronda.keys()].some((q) => q !== id || this.gente.length === 1)).length; }
   /** Cuántos de los que siguen conectados ya votaron. */
@@ -80,7 +86,17 @@ export class Juegos {
     if (![...this.ronda.values()].some((n) => n > 0)) return;
     const max = this.mejor();
     this.hechos[this.cual] = Object.fromEntries([...this.ronda].map(([id, n]) => [id, Math.round((n / max) * 100)]));
-    localStorage.setItem(this.clave, JSON.stringify(this.hechos));
+    this.guardar();
+  }
+  private guardar() { localStorage.setItem(this.clave, JSON.stringify(this.hechos)); }
+  /** Las respuestas de todos a una pregunta de la Luna. Llegan completas cada vez: quien cambia de opinión, cambia sus puntos. */
+  responder(pregunta: string, quienes: Record<string, number>, correcta: number) {
+    this.hechos['pregunta:' + pregunta] = Object.fromEntries(Object.entries(quienes).filter(([, o]) => o === correcta).map(([id]) => [id, ACIERTO])); this.guardar();
+  }
+  /** Un toque o un lanzamiento es un punto y un dibujo los da todos. El tope hace que tocar sin parar no decida quién gana. */
+  participar(momento: string, id: string, entero = false) {
+    const h = (this.hechos['momento:' + momento] ??= {}), antes = h[id] ?? 0; if (antes >= PARTICIPAR) return;
+    h[id] = entero ? PARTICIPAR : antes + 1; this.guardar();
   }
   borrar() { this.hechos = {}; this.intentos = {}; this.trampera = this.sortear(); this.ronda.clear(); this.fase = 'cerrado'; localStorage.removeItem(this.clave); }
 

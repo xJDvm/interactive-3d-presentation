@@ -1,4 +1,4 @@
-import type { Trazo } from '../../compartido/protocolo';
+import { colgados, type Trazo } from '../../compartido/protocolo';
 import { PAPEL, pintarTrazo } from '../../compartido/trazos';
 import { THREE, lienzo, limitar, mezclar, rebote, suave } from './base';
 
@@ -35,6 +35,14 @@ export class Dibujos {
   verGaleria = false;
   /** Al final quedan solo los más votados, en el centro, para que el marcador no los tape. */
   soloGanan = false;
+  /** Mientras se vota, las luciérnagas pasan por delante de los retratos. */
+  detras = false;
+  /** El rectángulo que ocupan todos los retratos, en el plano de los dibujos. */
+  zona = { x: 0, y: 0, w: 1, h: 1 };
+  /** Los retratos colgados, en orden de izquierda a derecha y de arriba abajo. */
+  orden() { return [...this.galeria.keys()]; }
+  /** Centro y medio tamaño de un retrato. */
+  sitio(id: string) { const s = this.galeria.get(id)?.s; return s && { x: s.position.x, y: s.position.y, w: s.scale.x / 2, h: s.scale.y / 2 }; }
 
   private cuadro(o: Marco) {
     const map = lienzo(512, 580, (c) => pintarMarco(c, o));
@@ -63,11 +71,12 @@ export class Dibujos {
   }
   limpiar() { for (const o of this.lista) o.q = Math.max(o.q, 8.4); }
   actualizar(dt: number, t: number, ancho: number, alto: number) {
-    const premio = this.soloGanan && [...this.galeria.values()].some((v) => v.o.gana), n = premio ? [...this.galeria.values()].filter((v) => v.o.gana).length : this.galeria.size, col = n > 4 ? Math.ceil(n / 2) : n, filas = n > 4 ? 2 : 1, lado = Math.min((ancho * 1.3) / Math.max(1, col), (alto * (filas > 1 ? 0.8 : 1.15))) * (premio && n > 1 ? 0.7 : 1), centro = premio && n > 1 ? -0.04 : 0.1; let i = 0;
+    const premio = this.soloGanan && [...this.galeria.values()].some((v) => v.o.gana), n = premio ? [...this.galeria.values()].filter((v) => v.o.gana).length : this.galeria.size, { col, filas } = colgados(n), lado = Math.min((ancho * 1.3) / Math.max(1, col), (alto * (filas > 1 ? 0.8 : 1.15))) * (premio && n > 1 ? 0.7 : 1), centro = premio && n > 1 ? -0.04 : 0.1; let i = 0;
+    this.zona = { x: ancho * centro, y: alto * (filas > 1 ? 0.03 : 0.16), w: col * lado, h: filas > 1 ? alto * 1.64 : lado * 0.98 };
     for (const v of this.galeria.values()) {
       if (premio && !v.o.gana) { v.s.visible = false; v.q = 0; continue; }
       const f = Math.floor(i / col), c = i % col, en = Math.min(col, n - f * col); v.q = limitar(v.q + dt * (this.verGaleria ? 1.1 : -2)); const e = Math.max(0.001, rebote(v.q)) * lado * 0.86;
-      v.s.visible = v.q > 0.01; v.s.position.set((c - (en - 1) / 2) * lado + ancho * centro, alto * (filas > 1 ? (f ? -0.38 : 0.44) : 0.16), 0); v.s.scale.set(e, e * 1.133, 1); v.s.material.rotation = Math.sin(t * 0.8 + i * 2) * 0.025; i++;
+      v.s.renderOrder = this.detras ? 12 : 20; v.s.material.depthTest = this.detras; v.s.visible = v.q > 0.01; v.s.position.set((c - (en - 1) / 2) * lado + ancho * centro, alto * (filas > 1 ? (f ? -0.38 : 0.44) : 0.16), 0); v.s.scale.set(e, e * 1.133, 1); v.s.material.rotation = Math.sin(t * 0.8 + i * 2) * 0.025; i++;
     }
     this.lista = this.lista.filter((o) => {
       o.q += dt; const [x, y] = (this.conFotos ? CON_FOTOS : SITIOS)[o.sitio], v = suave(o.q / 1.1), va = limitar((o.q - 8.4) / 1.2);

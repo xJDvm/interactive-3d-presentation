@@ -1,7 +1,7 @@
 import './estilos.css';
 import type { Continuo } from '../compartido/efectos';
 import { Conexion } from '../compartido/conexion';
-import { BORRADOR, COLORES, PINTURAS, MAX_DESEO, MAX_NOMBRE, RE_SALA, type Marcador, type Persona, type Reaccion, type Vista } from '../compartido/protocolo';
+import { BORRADOR, COLORES, colgados, PINTURAS, MAX_DESEO, MAX_NOMBRE, RE_SALA, type Marcador, type Persona, type Reaccion, type Vista } from '../compartido/protocolo';
 import { borrarTrazo, cuadro, fotoCuadrada, limpiarCuadro, PINCEL, pintarNiebla, totalCuadros, type Mural } from '../compartido/mural';
 import { SonidoBorrado } from './borrado';
 import { alSacudir, contexto, fx, vistaPermisos } from './preparar';
@@ -74,6 +74,8 @@ function conectar() {
         vista = m.vista;
         if (vista.tipo !== 'luces' && vista.tipo !== 'fin') encendida = false;
         else if (encendida) red?.enviar({ t: 'luz' });
+        // Por si votó mientras no había señal
+        if (!cambia && vista.tipo === 'galeria' && !calma) red?.enviar({ t: 'elige', quien: miElegido });
         if (cambia) { clearTimeout(pintura); pintar(); if (!calma) vibrar(30); }
         break;
       }
@@ -119,13 +121,19 @@ function chispear(x: number, y: number, c?: string) {
 /**
  * Hace que la luciérnaga siga al dedo, aquí y en la pantalla grande, dejando un rastro de luz. Un toque sin arrastrar la hace brincar.
  * Con `fija` se queda donde la dejen; `alMover` avisa la posición, de -1 a 1.
+ * Con `mapa` llega a toda la pantalla y las posiciones, de -1 a 1, son dentro de ese elemento.
  */
-function movible(b: HTMLElement, { fija = false, alMover }: { fija?: boolean; alMover?: (x: number, y: number) => void } = {}) {
+function movible(b: HTMLElement, { fija = false, alMover, mapa }: { fija?: boolean; alMover?: (x: number, y: number) => void; mapa?: HTMLElement } = {}) {
   b.classList.add('movible');
   let x0 = 0, y0 = 0, lleva = false, lejos = false, ultimo = 0, vuelta = 0, x = 0, y = 0, cuando = 0, zumbido: Continuo | undefined;
   let brasa = 0;
-  const poner = () => { b.style.transform = `translate(${x}px, ${y}px) rotate(${Math.max(-14, Math.min(14, x / 12))}deg)`; alMover?.(x / (innerWidth * 0.4), y / (innerHeight * 0.3)); };
-  const mandar = (forzar = false) => { const t = performance.now(); if (forzar || t - ultimo > CADA) { ultimo = t; red?.enviar({ t: 'mover', x: +(x / (innerWidth * 0.4)).toFixed(2), y: +(y / (innerHeight * 0.3)).toFixed(2) }); } };
+  /** Su centro sin moverla. Sale de la maquetación, para que no lo cambie el vuelo a medias. */
+  const casa = () => { const r = (b.offsetParent ?? document.body).getBoundingClientRect(); return { x: r.left + b.offsetLeft + b.offsetWidth / 2, y: r.top + b.offsetTop + b.offsetHeight / 2 }; };
+  const donde = (): [number, number] => { if (!mapa) return [x / (innerWidth * 0.4), y / (innerHeight * 0.3)]; const c = casa(), r = mapa.getBoundingClientRect(); return [((c.x + x - r.left) / r.width) * 2 - 1, ((c.y + y - r.top) / r.height) * 2 - 1]; };
+  const poner = () => { b.style.transform = `translate(${x}px, ${y}px) rotate(${Math.max(-14, Math.min(14, x / 12))}deg)`; alMover?.(...donde()); };
+  let cola = 0;
+  /** Si va muy seguido se espera un momento, pero la última posición siempre sale: es donde se detuvo el dedo. */
+  const mandar = (forzar = false) => { const t = performance.now(); clearTimeout(cola); if (!forzar && t - ultimo <= CADA) cola = window.setTimeout(() => mandar(true), CADA); else { ultimo = t; const [a, c] = donde(); red?.enviar({ t: 'mover', x: +a.toFixed(2), y: +c.toFixed(2) }); } };
   const brincar = () => { b.classList.remove('brinca'); void b.offsetWidth; b.classList.add('brinca'); fx?.brincar(color); red?.enviar({ t: 'toque', n: 1 }); };
   b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); clearTimeout(vuelta); x0 = e.clientX - x; y0 = e.clientY - y; lleva = true; lejos = false; b.classList.add('lleva'); });
   b.addEventListener('pointermove', (e) => {
@@ -134,7 +142,8 @@ function movible(b: HTMLElement, { fija = false, alMover }: { fija?: boolean; al
     if (Math.hypot(nx - x, ny - y) > 6) lejos = true;
     if (!lejos) return;
     zumbido ??= fx?.volar(color); zumbido?.mover(-ny / (innerHeight * 0.3), Math.hypot(nx - x, ny - y) / Math.max(4, e.timeStamp - cuando)); cuando = e.timeStamp;
-    x = Math.max(-innerWidth * 0.4, Math.min(innerWidth * 0.4, nx)); y = Math.max(-innerHeight * 0.3, Math.min(innerHeight * 0.3, ny));
+    if (mapa) { const c = casa(); x = Math.max(24 - c.x, Math.min(innerWidth - 24 - c.x, nx)); y = Math.max(24 - c.y, Math.min(innerHeight - 24 - c.y, ny)); }
+    else { x = Math.max(-innerWidth * 0.4, Math.min(innerWidth * 0.4, nx)); y = Math.max(-innerHeight * 0.3, Math.min(innerHeight * 0.3, ny)); }
     poner(); mandar();
     if (e.timeStamp - brasa > 28) { brasa = e.timeStamp; const r = b.getBoundingClientRect(); chispear(r.left + r.width / 2, r.top + r.height * 0.6); }
   });
@@ -148,7 +157,9 @@ function movible(b: HTMLElement, { fija = false, alMover }: { fija?: boolean; al
   const dejar = alSacudir(() => { if (!lleva) { vibrar(20); brincar(); } });
   /** Vuela sola hasta un punto (de -1 a 1). */
   const ir = (a: number, c: number) => { x = a * innerWidth * 0.4; y = c * innerHeight * 0.3; poner(); mandar(true); };
-  return Object.assign(() => { dejar(); clearTimeout(vuelta); zumbido?.soltar(); }, { ir });
+  /** Vuela sola hasta el centro de un elemento. */
+  const irA = (e: Element) => { const r = e.getBoundingClientRect(), c = casa(); x = r.left + r.width / 2 - c.x; y = r.top + r.height * 0.66 - c.y; poner(); mandar(true); };
+  return Object.assign(() => { dejar(); clearTimeout(cola); clearTimeout(vuelta); zumbido?.soltar(); }, { ir, irA });
 }
 
 /** Mientras la Luna habla: casi a oscuras, para que los ojos vayan a la pantalla grande. */
@@ -403,18 +414,29 @@ function pRetrato(o: Extract<Vista, { tipo: 'retrato' }>) {
 let miElegido = '';
 function pGaleria(o: Extract<Vista, { tipo: 'galeria' }>) {
   // Nadie vota por el suyo, salvo que esté a solas en la sala
-  const solo = () => gente.filter((p) => p.conectada).length <= 1, aSolas = solo(), autores = o.autores ?? [], hay = autores.filter((a) => aSolas || a.id !== id);
-  const v = h(`<div class="vista"><h1>${hay.length ? '¿Cuál es el mejor retrato?' : autores.length ? 'El tuyo es el único retrato' : 'Nadie dibujó al Heraldo'}</h1><div class="centro"><div class="opciones autores">${hay.map((a) => `<button style="--c:${COLORES[a.color]}" class="autor"><span></span></button>`).join('')}</div></div><p class="gente"></p></div>`);
-  const bs = [...v.querySelectorAll<HTMLButtonElement>('.autor')]; let cerrada = false;
+  const solo = () => gente.filter((p) => p.conectada).length <= 1, aSolas = solo(), autores = o.autores ?? [], vale = (q: string) => aSolas || q !== id, hay = autores.some((a) => vale(a.id));
+  // Los mismos sitios que en la pantalla grande
+  const { col, filas } = colgados(autores.length), fila = (f: number) => autores.slice(f * col, (f + 1) * col).map((a) => `<button style="--c:${COLORES[a.color]};width:${100 / col}%" class="autor" data-id="${autores.indexOf(a)}"><span></span></button>`).join('');
+  const v = h(`<div class="vista votar galeria"><h1>${hay ? '¿Cuál es el mejor retrato?' : autores.length ? 'El tuyo es el único retrato' : 'Nadie dibujó al Heraldo'}</h1><div class="mapa" style="--n:${col}">${Array.from({ length: filas }, (_, f) => `<div>${fila(f)}</div>`).join('')}</div><div class="pista"><button class="bicho" aria-label="Tu luciérnaga: llévala a un retrato">${luciernaga(COLORES[color])}</button></div><p class="gente"></p></div>`);
+  const bs = [...v.querySelectorAll<HTMLButtonElement>('.autor')], mapa = v.querySelector<HTMLElement>('.mapa')!; let cerrada = false, sobre = -1, espera = 0, listo = false;
+  const votar = () => { clearTimeout(espera); espera = 0; const q = autores[sobre], quien = q && vale(q.id) ? q.id : ''; if (cerrada || quien === miElegido) return; if (red?.enviar({ t: 'elige', quien })) miElegido = quien; };
   const marcar = () => {
-    bs.forEach((b, i) => { b.classList.toggle('mia', hay[i].id === miElegido); b.disabled = cerrada; });
-    const n = hay.find((a) => a.id === miElegido), suyo = n?.id === id ? 'tu retrato' : n?.nombre;
-    texto(v.querySelector('.gente'), !hay.length ? 'Mira la pantalla grande' : cerrada ? (n ? `¡Listo! Votaste por ${suyo}` : 'Se acabó el tiempo para votar') : n ? `Tu voto es para ${suyo}. Puedes cambiarlo` : aSolas ? 'Solo estás tú: puedes votar por el tuyo' : 'Búscalos en la pantalla grande y toca un nombre');
+    bs.forEach((b, i) => { b.classList.toggle('mia', i === sobre && vale(autores[i].id)); b.classList.toggle('propio', !vale(autores[i].id)); });
+    const n = autores[sobre], nom = n?.id === id ? 'tu retrato' : `el retrato de ${n?.nombre}`, votado = autores.find((a) => a.id === miElegido);
+    texto(v.querySelector('.gente'), !hay ? 'Mira la pantalla grande' : cerrada ? (votado ? `¡Listo! Votaste por ${votado.id === id ? 'tu retrato' : votado.nombre}` : 'Se acabó el tiempo para votar') : !n ? 'Lleva tu luciérnaga hasta un retrato' : vale(n.id) ? `Estás sobre ${nom}` : 'Ese es el tuyo: elige otro');
   };
-  bs.forEach((b, i) => { texto(b.querySelector('span'), hay[i].id === id ? `${hay[i].nombre} (el tuyo)` : hay[i].nombre); b.onclick = () => { if (!red?.enviar({ t: 'elige', quien: hay[i].id })) return; miElegido = hay[i].id; vibrar(20); fx?.votar(i % 4); marcar(); }; });
+  const vuelo = movible(v.querySelector<HTMLElement>('.bicho')!, { fija: true, mapa, alMover: (x, y) => {
+    if (!listo || cerrada) return; const r = mapa.getBoundingClientRect(), px = r.left + ((x + 1) / 2) * r.width, py = r.top + ((y + 1) / 2) * r.height;
+    const k = bs.findIndex((b) => { const q = b.getBoundingClientRect(); return px >= q.left && px < q.right && py >= q.top && py < q.bottom; });
+    if (k === sobre) return; sobre = k; if (k >= 0 && vale(autores[k].id)) { vibrar(25); fx?.votar(k % 4); }
+    marcar(); clearTimeout(espera); espera = window.setTimeout(votar, 90);
+  } });
+  bs.forEach((b, i) => { const n = autores[i].id === id ? 'El tuyo' : autores[i].nombre; texto(b.querySelector('span'), n); b.style.setProperty('--l', String(Math.max(4, ...n.split(' ').map((p) => p.length)))); b.setAttribute('aria-label', autores[i].id === id ? 'Tu retrato' : `Ir al retrato de ${autores[i].nombre}`); b.onclick = () => { if (!cerrada && vale(autores[i].id)) vuelo.irA(b); }; });
   // El marcador dice cuándo se cierra la votación
-  refrescar = () => { if (solo() !== aSolas) { if (!solo() && miElegido === id) miElegido = ''; pintar(); return; } const ya = marcador?.fase === 'cerrado'; if (ya !== cerrada) { cerrada = ya; marcar(); } };
-  marcar(); mostrar(v, 'noche'); refrescar();
+  refrescar = () => { if (solo() !== aSolas) { if (!solo() && miElegido === id) miElegido = ''; pintar(); return; } const ya = marcador?.fase === 'cerrado'; if (ya !== cerrada) { if (ya && espera) votar(); cerrada = ya; v.classList.toggle('cerrado', cerrada); marcar(); } };
+  mostrar(v, 'noche'); limpiar = () => { vuelo(); if (espera) votar(); };
+  const antes = autores.findIndex((a) => a.id === miElegido); if (antes >= 0) { sobre = antes; vuelo.irA(bs[antes]); } else miElegido = '';
+  listo = true; red?.enviar({ t: 'elige', quien: miElegido }); marcar(); refrescar();
 }
 const PUESTO = ['', '1.er', '2.º', '3.er'];
 /** Cómo va cada quien. En el podio espera a que el Heraldo diga el nombre. */

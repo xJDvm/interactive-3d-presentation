@@ -232,7 +232,8 @@ export class Sala extends DurableObject<Env> {
     const conteo: number[] = Array(n).fill(0), prefix = `v:${encuesta}:`;
     const todos = await this.ctx.storage.list<number>({ prefix });
     for (const o of todos.values()) if (o < n) conteo[o]++;
-    return (id?: string): DeServidor => ({ t: 'votos', encuesta, conteo, tuyo: id ? todos.get(prefix + id) : undefined });
+    // Sin `id` es para la computadora: solo ella sabe quién votó qué
+    return (id?: string): DeServidor => ({ t: 'votos', encuesta, conteo, ...(id ? { tuyo: todos.get(prefix + id) } : { quienes: Object.fromEntries([...todos].map(([k, o]) => [k.slice(prefix.length), o])) }) });
   }
   private async votos(encuesta: string, n: number, id?: string) { return (await this.contar(encuesta, n))(id); }
 

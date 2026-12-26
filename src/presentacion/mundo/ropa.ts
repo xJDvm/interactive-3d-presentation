@@ -1,7 +1,7 @@
 /** Telas pintadas para el torso. `a` es el color principal, `b` el acento y `c` lo de abajo. */
 import { lienzo } from './base';
 
-export type Estampado = 'liso' | 'camisa' | 'polo' | 'franja' | 'nordico' | 'futbol' | 'encaje' | 'deportivo';
+export type Estampado = 'liso' | 'camisa' | 'polo' | 'franja' | 'nordico' | 'futbol' | 'encaje' | 'deportivo' | 'corse';
 
 /** `cintura` (0..1): de ahí para abajo se pinta con `c`; `piel` deja una franja descubierta encima. */
 export function tela(e: Estampado, a: string, b: string, c?: string, cintura = 0, piel?: string) {
@@ -27,7 +27,14 @@ export function tela(e: Estampado, a: string, b: string, c?: string, cintura = 0
     } else if (e === 'encaje') {
       k.fillStyle = b; for (const [v0, n] of [[0.13, 3], [0.6, 5]]) for (let f = 0; f < n; f++) for (let i = 0; i < 48; i++) { k.beginPath(); k.arc(i * 21.33 + (f % 2) * 10.6, y(v0 + f * 0.02), 5, 0, 7); k.fill(); }
     }
-    if (c && cintura) { if (piel) banda(cintura, cintura + 0.055, piel); banda(0, cintura, c); k.globalAlpha = 0.25; banda(cintura - 0.012, cintura, '#000'); k.globalAlpha = 1; }
+    else if (e === 'corse') {
+      // Costuras verticales, escote de corazón y falda de encaje
+      k.strokeStyle = b; k.lineWidth = 4; for (const d of [40, 105, 190, 300, 420]) for (const l of [-1, 1]) { k.beginPath(); k.moveTo(w / 2 + l * d, y(cintura)); k.quadraticCurveTo(w / 2 + l * d * 0.8, y(0.52), w / 2 + l * d * 1.15, y(0.66)); k.stroke(); }
+      k.beginPath(); k.moveTo(0, 0); k.lineTo(w, 0); k.lineTo(w, y(0.6)); k.lineTo(w / 2 + 230, y(0.62)); k.quadraticCurveTo(w / 2 + 110, y(0.72), w / 2, y(0.615)); k.quadraticCurveTo(w / 2 - 110, y(0.72), w / 2 - 230, y(0.62)); k.lineTo(0, y(0.6)); k.closePath();
+      k.fillStyle = piel ?? a; k.fill(); k.lineWidth = 9; k.stroke();
+    }
+    if (c && cintura) { if (piel && e !== 'corse') banda(cintura, cintura + 0.055, piel); banda(0, cintura, c); k.globalAlpha = 0.25; banda(cintura - 0.012, cintura, '#000'); k.globalAlpha = 1; }
+    if (e === 'corse') { k.fillStyle = '#ffffff'; k.globalAlpha = 0.55; for (let f = 0; f < 14; f++) for (let i = 0; i < 40; i++) { k.beginPath(); k.arc(i * 25.6 + (f % 2) * 12.8, y(cintura - 0.02 - f * 0.027), f % 3 ? 4 : 8, 0, 7); k.fill(); } k.globalAlpha = 1; }
   });
   t.wrapS = 1000; // RepeatWrapping
   t.offset.x = 0.5;

@@ -27,7 +27,7 @@ export interface Aspecto {
   cara?: 'dulce' | 'viva' | 'sencilla';
   /** Sin esto, los peinados largos llevan vestido y los cortos pantalón. */
   vestido?: boolean;
-  estampado?: 'liso' | 'camisa' | 'polo' | 'franja' | 'nordico' | 'futbol' | 'encaje' | 'deportivo';
+  estampado?: 'liso' | 'camisa' | 'polo' | 'franja' | 'nordico' | 'futbol' | 'encaje' | 'deportivo' | 'corse';
   /** Color de los detalles de la tela y del lazo de la coleta. */
   acento?: string;
   /** Con estampado: de esta altura (0..1) hacia abajo se ve el color del pantalón o la falda. */
@@ -38,7 +38,7 @@ export interface Aspecto {
   /** Color hacia el que se aclaran las solapas de una camisa abierta. */
   solapas?: string;
   /** Disfraz: color de cada accesorio. */
-  corbatin?: string; sombrero?: string; vincha?: string;
+  corbatin?: string; sombrero?: string; vincha?: string; boina?: string; tirantes?: string; guantes?: string; perlas?: string; boa?: string;
   /** Sonrisa abierta. */
   risa?: boolean;
 }
@@ -58,6 +58,8 @@ export interface Encuesta {
   /** Frase para antes de la pregunta, con la escenografía de `tema` a la vista. */
   previa?: string;
   tema?: 'helado' | 'mensaje' | 'gala';
+  /** Con `gala` y `previa`: las dos líneas del letrero, por ejemplo ['Fiesta de', 'Disfraces']. */
+  letrero?: [string, string];
 }
 /** Frase del narrador por id de momento, por ejemplo 'portada-2'. */
 export type Voz = Record<string, string>;

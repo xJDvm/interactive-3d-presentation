@@ -53,10 +53,10 @@ export class Persona {
       : ella && o.cara ? [[0, 0.46], [0.2, 0.47], [0.228, 0.55], [0.205, 0.71], [0.183, 0.84], [0.203, 0.95], [0.17, 1.06], [0.08, 1.12], [0, 1.12]]
       : [[0, 0.46], [0.2, 0.47], [0.245, 0.53], [0.25, 0.7], [0.245, 0.88], [0.215, 1.02], [0.14, 1.1], [0.07, 1.13], [0, 1.13]];
     const curva = new THREE.SplineCurve(perfil.map(([x, y]) => new THREE.Vector2(x, y)));
-    const torso = malla(new THREE.LatheGeometry(curva.getPoints(36).map((p) => new THREE.Vector2(Math.max(0, p.x), p.y)), o.estampado ? 64 : 32), o.estampado ? mate('#ffffff', { map: tela(o.estampado, o.ropa, o.acento ?? '#ffffff', o.pantalon, o.cintura, o.ombligo ? o.piel : undefined) }) : mate(o.ropa), this.cuerpo);
+    const torso = malla(new THREE.LatheGeometry(curva.getPoints(36).map((p) => new THREE.Vector2(Math.max(0, p.x), p.y)), o.estampado ? 64 : 32), o.estampado ? mate('#ffffff', { map: tela(o.estampado, o.ropa, o.acento ?? '#ffffff', o.pantalon, o.cintura, o.ombligo || o.estampado === 'corse' ? o.piel : undefined) }) : mate(o.ropa), this.cuerpo);
     torso.scale.z = 0.82;
     if (falda) {
-      if (o.cadena) malla(esfera(0.105, 24), piel, this.cuerpo, 0, 1.055, 0.072).scale.set(1.25, 0.85, 0.95);
+      if (o.cadena || o.perlas) malla(esfera(0.105, 24), piel, this.cuerpo, 0, 1.055, 0.072).scale.set(1.25, 0.85, 0.95);
       else malla(new THREE.TorusGeometry(0.105, 0.035, 10, 28), pant, this.cuerpo, 0, 1.08, 0).rotation.x = Math.PI / 2;
     } else {
       // Bolsillo y cuello, para que no sea un cilindro liso
@@ -74,21 +74,44 @@ export class Persona {
       }
     }
 
+    // Lo que va por encima de la ropa busca el radio del torso a cada altura
+    const borde = curva.getPoints(90).filter((p) => p.y > 0.5), radio = (y: number) => borde.reduce((m, p) => (Math.abs(p.y - y) < Math.abs(m.y - y) ? p : m)).x;
+    if (o.tirantes) {
+      const m = mate(o.tirantes), x = 0.115;
+      for (const l of [-1, 1]) for (const f of [-1, 1]) {
+        const pts = Array.from({ length: 12 }, (_, i) => { const y = 0.52 + (i / 11) * 0.53, a = radio(y); return V(l * Math.min(x, a * 0.94), y, f * (Math.sqrt(Math.max(0, a * a - Math.min(x, a * 0.94) ** 2)) * 0.82 + 0.002)); });
+        malla(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.019, 8), m, this.cuerpo);
+        if (f > 0) malla(new THREE.BoxGeometry(0.046, 0.028, 0.02), joya('#d9c08a'), this.cuerpo, l * x, 0.72, pts[4].z + 0.014);
+      }
+    }
+    if (o.perlas) {
+      // Una gargantilla y un collar largo
+      const col: THREE.Vector3[] = [];
+      for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2; col.push(V(Math.sin(a) * 0.1, 1.125 - 0.02 * Math.cos(a), Math.cos(a) * 0.098 + 0.012)); }
+      for (let i = 0; i <= 44; i++) { const u = (i / 44) * 2 - 1, y = 1.09 - 0.31 * (1 - Math.abs(u) ** 2.2), x = Math.sin(u * 1.45) * 0.125, a = radio(y); col.push(V(x, y, Math.sqrt(Math.max(0, a * a - x * x)) * 0.82 + 0.014)); }
+      this.sarta(col, new THREE.SphereGeometry(0.0125, 12, 9), new THREE.MeshStandardMaterial({ color: o.perlas, roughness: 0.25, metalness: 0.1, emissive: o.perlas, emissiveIntensity: 0.18 }));
+    }
+    if (o.boa) {
+      // Estola de plumas: pasa por detrás del cuello y cae por delante, sin tapar los brazos
+      const c = new THREE.CatmullRomCurve3([V(-0.19, 0.5, 0.29), V(-0.17, 0.7, 0.235), V(-0.175, 0.92, 0.2), V(-0.19, 1.08, 0.03), V(-0.08, 1.1, -0.14), V(0.08, 1.1, -0.14), V(0.19, 1.08, 0.03), V(0.175, 0.92, 0.2), V(0.17, 0.7, 0.235), V(0.19, 0.5, 0.29)]);
+      this.sarta(c.getSpacedPoints(84), new THREE.IcosahedronGeometry(0.047, 1), mate(o.boa, { flatShading: true }), 0.6);
+    }
+
     if (o.cadena) {
-      // Va por encima de la ropa: se busca el radio del torso a cada altura
-      const borde = curva.getPoints(60).filter((p) => p.y > 0.8), radio = (y: number) => borde.reduce((m, p) => (Math.abs(p.y - y) < Math.abs(m.y - y) ? p : m)).x;
       const pts = Array.from({ length: 28 }, (_, i) => { const an = (i / 28) * Math.PI * 2, f = Math.max(0, Math.cos(an)), y = 1.105 - 0.115 * f ** 1.5; return V(Math.sin(an) * (0.128 + 0.03 * f), y, f > 0 ? mezclar(0.02, radio(y) * 0.82 + 0.022, f) : Math.cos(an) * 0.12 + 0.02); });
       malla(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 90, 0.0085, 8, true), joya(o.cadena), this.cuerpo);
     }
 
     // Brazos
+    const guante = o.guantes ? new THREE.MeshStandardMaterial({ color: o.guantes, roughness: 0.32, metalness: 0.5, emissive: o.guantes, emissiveIntensity: 0.22 }) : undefined;
     for (const l of [-1, 1]) {
       const b = grupo(this.cuerpo, l * 0.215, 1.0, 0);
       malla(new THREE.CapsuleGeometry(0.073, 0.16, 6, 14), ropa, b, 0, -0.1, 0);
       const c = grupo(b, 0, -0.21, 0);
-      malla(new THREE.CapsuleGeometry(0.058, 0.14, 6, 14), o.mangas === 'larga' ? ropa : piel, c, 0, -0.08, 0).scale.setScalar(o.mangas === 'larga' ? 1.1 : 1);
+      malla(new THREE.CapsuleGeometry(0.058, 0.14, 6, 14), guante ?? (o.mangas === 'larga' ? ropa : piel), c, 0, -0.08, 0).scale.setScalar(o.mangas === 'larga' ? 1.1 : 1);
       if (o.munequera) malla(new THREE.CylinderGeometry(0.066, 0.066, 0.05, 20), mate(o.munequera), c, 0, -0.135, 0);
-      malla(esfera(0.078, 18), piel, c, 0, -0.2, 0);
+      malla(esfera(0.078, 18), guante ?? piel, c, 0, -0.2, 0);
+      if (guante) malla(new THREE.CylinderGeometry(0.081, 0.074, 0.13, 22), guante, b, 0, -0.165, 0);
       this.brazos.push(b); this.antebrazos.push(c);
     }
 
@@ -187,7 +210,14 @@ export class Persona {
     }
   }
 
-  /** Accesorios de fiesta: corbatín, sombrero, vincha con pluma. */
+  /** Muchas piezas iguales a lo largo de una línea: perlas o plumas. `azar` les cambia el tamaño y el giro. */
+  private sarta(pts: THREE.Vector3[], g: THREE.BufferGeometry, m: THREE.Material, azar = 0) {
+    const s = new THREE.InstancedMesh(g, m, pts.length), o = new THREE.Object3D(); s.castShadow = azar > 0; s.receiveShadow = true;
+    pts.forEach((p, i) => { o.position.copy(p); if (azar) { o.rotation.set(i * 1.7, i * 2.3, i * 0.9); o.scale.setScalar(1 + Math.sin(i * 12.9) * azar * 0.6); } o.updateMatrix(); s.setMatrixAt(i, o.matrix); });
+    this.cuerpo.add(s);
+  }
+
+  /** Accesorios de fiesta: corbatín, boina, sombrero, vincha con pluma. */
   private vestir(o: Aspecto, h: THREE.Group) {
     if (o.corbatin) {
       const m = mate(o.corbatin);
@@ -199,6 +229,12 @@ export class Persona {
       const m = mate(o.visera, { side: THREE.DoubleSide }), g = grupo(h, 0, 0.49, 0); g.rotation.x = -0.1;
       malla(new THREE.CylinderGeometry(0.368, 0.385, 0.07, 48, 1, true), m, g);
       const ala = malla(new THREE.CylinderGeometry(0.39, 0.4, 0.02, 40, 1, false, -1.05, 2.1), m, g, 0, -0.02, 0.15); ala.rotation.x = 0.16; ala.scale.z = 0.95;
+    }
+    if (o.boina) {
+      const m = mate(o.boina), g = grupo(h, 0, 0.6, -0.03); g.rotation.set(-0.2, 0, 0.05);
+      malla(esfera(0.43, 36), m, g, 0, 0.05, -0.03).scale.set(1.03, 0.46, 1.04); malla(esfera(0.03, 14), m, g, 0, 0.25, -0.03).scale.y = 0.6;
+      malla(new THREE.CylinderGeometry(0.39, 0.395, 0.07, 44, 1, true), m, g, 0, -0.04, 0);
+      const ala = malla(esfera(0.27, 28), m, g, 0, -0.03, 0.3); ala.scale.set(1.12, 0.09, 0.72); ala.rotation.x = 0.28;
     }
     if (o.sombrero) {
       const m = mate(o.sombrero), g = grupo(h, 0.02, 0.68, -0.03); g.rotation.set(-0.12, 0, -0.1);

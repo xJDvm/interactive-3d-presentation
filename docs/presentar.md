@@ -11,6 +11,7 @@
 | M | Música |
 | Q | Mostrar u ocultar el QR |
 | F | Pantalla completa |
+| Mayús + Z | Volver al inicio con los teléfonos, sin borrar puntos ni votos |
 | Mayús + X | Borrar votos, deseos y puntos de los ensayos, y sortear otra vez la prueba que se pierde |
 | H | Ayuda |
 

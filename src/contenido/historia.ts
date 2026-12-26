@@ -36,7 +36,7 @@ function votar(id: string): Escena {
   return {
     id: 'encuesta', ...(TEXTOS.actos[`voto:${id}`] ? acto(`voto:${id}`) : k === 0 ? acto('encuesta') : {}),
     momentos: [
-      ...(e.previa ? [{ id: `${id}-previa`, voz: e.previa, vista: e.tema === 'helado' ? mira('¡Reparte helados!', 'tarde', 'helado') : mira('¿Quién habrá sido?', 'noche', 'risa', 'estrella'), plano: k * 4, juego: 1 }] : []),
+      ...(e.previa ? [{ id: `${id}-previa`, voz: e.previa, vista: e.tema === 'helado' ? mira('¡Reparte helados!', 'tarde', 'helado') : e.tema === 'gala' ? mira('¡Noche de gala!', 'noche', 'estrella', 'aplauso', 'corazon') : mira('¿Quién habrá sido?', 'noche', 'risa', 'estrella'), plano: k * 4, juego: 1 }] : []),
       { id: `${id}-pregunta`, voz: e.voz, vista: vistaEncuesta(e, false), plano: k * 4 + 1, juego: 11 },
       ...(con ? [{ id: `${id}-reaccion`, vista: vistaEncuesta(e, true, true), plano: k * 4 + 2, juego: 1, espera: 1.2, reaccion: { acierto: frase('acierto'), fallo: frase('fallo'), empate: frase('empate') } }] : []),
       { id: `${id}-verdad`, voz: e.cierre, vista: vistaEncuesta(e, true), plano: k * 4 + 3, juego: 4 },

@@ -175,10 +175,16 @@ svg.ico { display: block; width: 100%; height: 100%; }
 .reflejo[data-e=ya] h1 { font-size: 84px; }
 .reflejo[data-e=bien] .todo { background: #1f6b5c; }
 .reflejo[data-e=mal] .todo { background: #7c2435; }
-.autores:has(:nth-child(5)) { grid-template-columns: 1fr 1fr; gap: 10px; }
-.autores:has(:nth-child(5)) button { font-size: 20px; min-height: 66px; padding-right: 10px; }
-.autores button:disabled:not(.mia) { opacity: .5; }
-.autor { box-shadow: inset 10px 0 0 var(--c); padding-left: 30px !important; }
+.galeria h1 { font-size: clamp(25px, 7.6vw, 36px); }
+.mapa { flex: 1; min-height: 0; max-height: 52vh; width: calc(100% + 24px); margin: 0 -12px; display: flex; flex-direction: column; justify-content: center; position: relative; z-index: 1; }
+.mapa > div { flex: 1; min-height: 0; max-height: 30vh; display: flex; justify-content: center; }
+.autor { height: 100%; min-height: 0; padding: 4px; background: none; border-radius: 0; }
+.autor span { width: 100%; height: 100%; display: grid; place-items: start center; padding: 12px 3px; border-radius: 16px; background: color-mix(in srgb, var(--c) 30%, #161d48); box-shadow: inset 0 0 0 3px var(--c); font: 700 clamp(11px, calc((100vw - 30px - var(--n) * 14px) / var(--n) / var(--l) / .6), 25px)/1.12 'Figtree Variable', sans-serif; overflow-wrap: break-word; min-width: 0; overflow: hidden; transition: background .2s; }
+.autor.mia span { background: var(--c); color: var(--tinta); box-shadow: inset 0 0 0 4px #fff6e4, 0 0 22px 4px var(--c); }
+.autor.propio { opacity: .4; }
+.pista { height: 92px; width: 100%; display: grid; place-items: center; position: relative; z-index: 2; pointer-events: none; }
+.votar .pista .bicho { width: 84px; margin: 0; align-self: center; }
+.galeria.cerrado .bicho { pointer-events: none; }
 .puntos { list-style: none; padding: 0; width: 100%; max-width: 420px; display: grid; gap: 9px; }
 .puntos li { display: flex; justify-content: space-between; padding: 11px 20px; border-radius: 18px; font-size: 20px; font-weight: 700; background: color-mix(in srgb, var(--c) 38%, #161d48); }
 .puntos .yo { box-shadow: inset 0 0 0 3px #fff6e4; }

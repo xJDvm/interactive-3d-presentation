@@ -1,7 +1,7 @@
 import { THREE, malla, grupo, mate, caja, esfera, lienzo, escribir, limitar, mezclar, rebote, seguir, suave, tramo } from './base';
 import { Persona } from './persona';
 import { Brote, isla } from './piezas';
-import { Confeti, Helado, mueble, reflector } from './reparto';
+import { Confeti, Helado, Rotulo, mueble, reflector } from './reparto';
 import { ritmo } from './ritmo';
 import type { Mundo } from './mundos';
 import { DISFRACES, ENCUESTAS, TEXTOS, vestidos, veredicto, type Encuesta, type Veredicto } from '../../contenido/historia';
@@ -16,7 +16,7 @@ export class Votacion implements Mundo {
   /** Resultado de cada pregunta cerrada. Se fija al cerrar, para que voz y animación digan lo mismo. */
   fijo: Record<string, Veredicto | null> = {};
   private torres = ENCUESTAS.map((e) => new Torres(e));
-  private temas = ENCUESTAS.map((e) => (e.tema === 'helado' ? new Heladeria() : e.tema === 'mensaje' ? new Telefonote() : null));
+  private temas = ENCUESTAS.map((e) => (e.tema === 'helado' ? new Heladeria() : e.tema === 'mensaje' ? new Telefonote() : e.tema === 'gala' && e.previa ? new Gala(e.letrero) : null));
   private esc = ENCUESTAS.map(() => 0);
   private temaEsc = ENCUESTAS.map(() => 0);
   private ultima = 0;
@@ -149,6 +149,31 @@ class Heladeria {
       this.conos[i].raiz.position.set(i ? 0.72 : -0.78, 1.1 + Math.sin(t * 2 + i) * 0.03, 1.7);
       p.pose = tm < 2 ? 'saludar' : sale > 0.5 ? (i ? 'celebrar' : 'mirar') : 'quieto'; p.raiz.rotation.y = i ? -0.4 : 0.4; p.giroCabeza = !i && sale > 0.9 && tm > ritmo.en(0.72) + 1.4 ? 0.7 : 0; p.actualizar(dt, t + i);
     });
+  }
+}
+
+/** Noche de gala: los dos disfrazados bajo un arco dorado de los años veinte. */
+class Gala {
+  raiz = new THREE.Group();
+  private gente = [new Persona(DISFRACES.el), new Persona(DISFRACES.ella)];
+  private rayos: THREE.Mesh[] = [];
+  private confeti = new Confeti(120, 9, 7, ['#ffd166', '#f2c25c', '#fff1c4', '#e0a83c']);
+  constructor(letrero?: [string, string]) {
+    const oro = new THREE.MeshStandardMaterial({ color: '#e8b95a', roughness: 0.3, metalness: 0.45, emissive: '#c98a2c', emissiveIntensity: 0.35 }), noche = mate('#1b2458');
+    for (const [r, h] of [[2.5, 0.3], [2.15, 0.52]]) { malla(new THREE.CylinderGeometry(r, r + 0.05, 0.26, 56), noche, this.raiz, 0, h, 0.3); const a = malla(new THREE.TorusGeometry(r + 0.01, 0.035, 8, 72), oro, this.raiz, 0, h + 0.12, 0.3); a.rotation.x = Math.PI / 2; }
+    // Abanico dorado detrás, con el sol bajo el letrero
+    const fondo = grupo(this.raiz, 0, 1.35, -1.3); malla(new THREE.CircleGeometry(2.55, 48, 0, Math.PI), noche, fondo, 0, 0, -0.06);
+    for (let i = 0; i < 13; i++) { const a = (i / 12) * Math.PI, g = grupo(fondo); g.rotation.z = a - Math.PI / 2; const alto = i % 2 ? 1.35 : 1.75; this.rayos.push(malla(caja(i % 2 ? 0.05 : 0.09, alto, 0.05, 0.02), oro, g, 0, 0.72 + alto / 2, 0)); }
+    for (const r of [0.66, 2.55]) malla(new THREE.TorusGeometry(r, 0.045, 10, 60, Math.PI), oro, fondo);
+    for (const l of [-1, 1]) for (const k of [0, 1, 2]) malla(caja(0.16, 1.6 + k * 0.4, 0.16, 0.03), k === 1 ? oro : noche, this.raiz, l * (2.95 - k * 0.2), 0.55 + (1.6 + k * 0.4) / 2, -1.25);
+    if (letrero) { const a = new Rotulo(3.2, 0.5, '#ffe2a0'), b = new Rotulo(4.6, 0.85, '#fff1d0'); a.poner(letrero[0]); b.poner(letrero[1]); a.malla.position.set(0, 4.95, -1.2); b.malla.position.set(0, 4.35, -1.2); this.raiz.add(a.malla, b.malla); }
+    this.gente.forEach((p, i) => { p.raiz.position.set(i ? -0.66 : 0.66, 0.65, 0.85); p.raiz.scale.setScalar(1.4); this.raiz.add(p.raiz); }); this.raiz.add(this.confeti.raiz);
+  }
+  actualizar(dt: number, t: number, tm: number) {
+    const posa = tm > ritmo.en(0.55);
+    this.gente.forEach((p, i) => { p.pose = posa ? (Math.floor(t / 2.4) % 2 === i ? 'saludar' : 'quieto') : 'quieto'; p.raiz.rotation.y = seguir(p.raiz.rotation.y, posa ? (i ? 0.12 : -0.12) : i ? 0.45 : -0.45, 4, dt); p.giroCabeza = posa ? 0 : i ? 0.35 : -0.35; p.actualizar(dt, t + i * 1.3); });
+    this.rayos.forEach((r, i) => { const q = rebote(tramo(tm, 0.5 + Math.abs(i - 6) * 0.09, 0.6)); r.scale.y = Math.max(0.001, q * (1 + Math.sin(t * 2 + i) * 0.03)); });
+    this.confeti.activo = seguir(this.confeti.activo, tm > 1 ? 0.8 : 0, 2, dt); this.confeti.actualizar(dt, t);
   }
 }
 

@@ -39,8 +39,10 @@ export class Luciernagas {
   nido: (i: number, n: number, t: number, id: string) => THREE.Vector3 = () => V();
   /** Sitio fijo que manda sobre el nido: por ejemplo, el punto de la foto que esa persona está limpiando. */
   destino = new Map<string, THREE.Vector3>();
+  /** Al votar los retratos van más pequeñas; las que ya se posaron en uno no muestran su nombre, para no tapar el dibujo. */
+  posadas = new Map<string, { esc: number; nombre: boolean }>();
   private tex = halo();
-  private vivas = new Map<string, { g: THREE.Group; base: THREE.Vector3; alas: THREE.Mesh[]; aura: THREE.Sprite; nom: THREE.Sprite; p: Persona; salto: number; esc: number; sale: boolean; f: number; mx: number; my: number; dx: number; dy: number; quieta: number; w: number; brillo: number; antes: THREE.Vector3; color: THREE.Color; polvo: number }>();
+  private vivas = new Map<string, { g: THREE.Group; base: THREE.Vector3; alas: THREE.Mesh[]; aura: THREE.Sprite; nom: THREE.Sprite; p: Persona; salto: number; esc: number; sale: boolean; f: number; mx: number; my: number; dx: number; dy: number; quieta: number; w: number; brillo: number; antes: THREE.Vector3; color: THREE.Color; polvo: number; posa: number }>();
   private estela = new Estela();
   /** Dos luces de verdad que siguen a las que más se mueven, para que alumbren lo que tocan. */
   private faros = [0, 1].map(() => new THREE.PointLight('#ffffff', 0, 9, 1.6));
@@ -79,7 +81,7 @@ export class Luciernagas {
     }) }));
     nom.scale.set(1.8, 0.45, 1); nom.position.y = -0.4; nom.renderOrder = 15; g.add(nom);
     g.position.copy(desde ?? this.nido(this.vivas.size, this.vivas.size + 1, 0, p.id).add(V(3, -5, 2)));
-    this.vivas.set(p.id, { g, base: g.position.clone(), alas, aura, nom, p, salto: 0, esc: 0, sale: false, f: Math.random() * 6, mx: 0, my: 0, dx: 0, dy: 0, quieta: 99, w: 0, brillo: 0, antes: g.position.clone(), color: new THREE.Color(col), polvo: 0 });
+    this.vivas.set(p.id, { g, base: g.position.clone(), alas, aura, nom, p, salto: 0, esc: 0, sale: false, f: Math.random() * 6, mx: 0, my: 0, dx: 0, dy: 0, quieta: 99, w: 0, brillo: 0, antes: g.position.clone(), color: new THREE.Color(col), polvo: 0, posa: 1 });
   }
 
   /** Brinco cuando esa persona hace algo en su teléfono. */
@@ -103,7 +105,8 @@ export class Luciernagas {
       const suya = l.quieta < 3.5 || (this.fijas && l.quieta < 90);
       l.w = seguir(l.w, suya && !fijo ? 1 : 0, suya ? 12 : 1.6, dt);
       l.dx = seguir(l.dx, l.mx, 18, dt); l.dy = seguir(l.dy, l.my, 18, dt);
-      d.x += Math.sin(t * 0.9 + l.f) * 0.16; d.y += Math.sin(t * 1.5 + l.f * 2) * 0.14;
+      const posada = this.posadas.get(id), vaiven = posada ? 0.2 : 1; l.posa = seguir(l.posa, posada?.esc ?? 1, 6, dt);
+      d.x += Math.sin(t * 0.9 + l.f) * 0.16 * vaiven; d.y += Math.sin(t * 1.5 + l.f * 2) * 0.14 * vaiven;
       l.base.lerp(d, 1 - Math.exp(-k * dt));
       const p = l.base.clone().applyMatrix4(camara.matrixWorldInverse);
       let z = -p.z;
@@ -118,7 +121,7 @@ export class Luciernagas {
       l.salto = seguir(l.salto, 0, 3.5, dt);
       l.esc = seguir(l.esc, l.sale ? 0 : 1, 4, dt);
       const lejos = limitar(z / 14, 0.42, 1.7);
-      l.g.scale.setScalar(Math.max(0.001, l.esc * this.tamA * lejos * (1 + l.salto * 0.55)));
+      l.g.scale.setScalar(Math.max(0.001, l.esc * l.posa * this.tamA * lejos * (1 + l.salto * 0.55)));
       // Polvo de luz: mucho cuando se mueve, unas chispas cuando está quieta. En los cambios de cámara no hace falta
       const paso = l.g.position.distanceTo(l.antes), vel = paso / Math.max(dt, 0.001) / z;
       l.brillo = seguir(l.brillo, Math.min(1, Math.max(l.w * 0.55 + vel * 1.2, l.salto)), 5, dt);
@@ -130,7 +133,7 @@ export class Luciernagas {
       l.aura.scale.setScalar(1.25 + l.brillo * 1.1 + Math.sin(t * 2.4 + l.f) * 0.1);
       l.aura.material.opacity = 0.46 + 0.14 * Math.sin(t * 2.4 + l.f) + l.brillo * 0.24 + (l.p.listo ? 0.1 : 0);
       l.alas.forEach((a) => { a.rotation.z = a.userData.l * (0.5 + Math.sin(t * 34 + l.f) * 0.45); });
-      l.nom.visible = nombres || l.quieta < 4;
+      l.nom.visible = posada ? posada.nombre : nombres || l.quieta < 4;
       if (l.sale && l.esc < 0.02) { this.raiz.remove(l.g); this.vivas.delete(id); }
     }
     const top = [...this.vivas.values()].sort((a, b) => b.brillo - a.brillo);

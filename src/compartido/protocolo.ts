@@ -81,7 +81,7 @@ export type DeInvitado =
   /** La opción es el lado donde está su luciérnaga; -1 si volvió al medio. */
   | { t: 'voto'; encuesta: string; opcion: number }
   | { t: 'dibujo'; trazos: Trazo[] }
-  /** Voto por el retrato de otra persona. Por el propio, solo si no hay nadie más en la sala. */
+  /** Voto por el retrato donde está su luciérnaga; vacío si lo dejó. Por el propio, solo si no hay nadie más en la sala. */
   | { t: 'elige'; quien: string }
   /** Lo que lleva en el minijuego de ahora. */
   | { t: 'puntos'; n: number }
@@ -103,13 +103,16 @@ export type DeServidor =
   | { t: 'dibujo'; id: string; trazos: Trazo[] }
   | { t: 'puntos'; id: string; n: number }
   | { t: 'elige'; id: string; quien: string }
-  | { t: 'votos'; encuesta: string; conteo: number[]; tuyo?: number }
+  /** `quienes` (persona → opción) va solo a la computadora, para los puntos. */
+  | { t: 'votos'; encuesta: string; conteo: number[]; tuyo?: number; quienes?: Record<string, number> }
   | { t: 'deseos'; deseos: Deseo[] }
   | { t: 'mi-deseo'; texto: string }
   | { t: 'reiniciada' }
   | { t: 'rechazado'; motivo: string };
 
 export const COLORES = ['#ff8a5c', '#ffd166', '#7bd389', '#5cc8d7', '#8fa8ff', '#e58fd0', '#ff6b7d', '#c8e06b'];
+/** Cómo se cuelgan `n` retratos: columnas y filas. Es igual en el teléfono, para que cada uno quede en el mismo sitio que en la pantalla. */
+export const colgados = (n: number) => (n > 4 ? { col: Math.ceil(n / 2), filas: 2 } : { col: Math.max(1, n), filas: 1 });
 /** Los colores para dibujar: los de las luciérnagas y cuatro más. */
 export const PINTURAS = [...COLORES, '#fff6e4', '#b18bff', '#a5693f', '#0b0f26'], BORRADOR = PINTURAS.length;
 export const MAX_NOMBRE = 16;
