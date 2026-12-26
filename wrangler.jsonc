@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "interactive-3d-presentation",
+  "main": "src/servidor/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "binding": "ASSETS" },
+  "durable_objects": { "bindings": [{ "name": "SALA", "class_name": "Sala" }] },
+  // El plan gratis de Cloudflare solo admite Durable Objects con SQLite.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }]
+}

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env
+modelos-voz/
+__pycache__/
+.DS_Store
+
+# Tu historia: texto, fotos y voz. Nunca se sube.
+privado/

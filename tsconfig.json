@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"], "types": ["vite/client"],
+    "strict": true,
+    "paths": { "@contenido": ["./privado/contenido.ts", "./ejemplo/contenido.ts"] }, "skipLibCheck": true, "noEmit": true
+  },
+  "include": ["src", "ejemplo", "privado"], "exclude": ["src/servidor"]
+}

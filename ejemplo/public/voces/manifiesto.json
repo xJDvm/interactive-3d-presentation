@@ -1,0 +1,118 @@
+{
+ "portada-2": {
+  "archivo": "portada-2.mp3",
+  "texto": "¡Ay! ¿Ya llegó todo el mundo? Perdón, me quedé dormida. Yo soy la Luna, y esta noche me toca contarles una historia."
+ },
+ "portada-3": {
+  "archivo": "portada-3.mp3",
+  "texto": "Es una historia de amor. De las de verdad: con nervios, con risas, y con dos personas que todavía no sabían lo que les venía."
+ },
+ "mundos-1": {
+  "archivo": "mundos-1.mp3",
+  "texto": "Había una vez un muchacho que vivía muy tranquilo en su propio mundo."
+ },
+ "mundos-2": {
+  "archivo": "mundos-2.mp3",
+  "texto": "Y no tan lejos, una muchacha que vivía muy feliz en el suyo."
+ },
+ "mundos-3": {
+  "archivo": "mundos-3.mp3",
+  "texto": "Dos mundos distintos, debajo del mismo cielo. Yo los veía a los dos desde arriba, y pensaba: aquí lo que falta es un puente."
+ },
+ "qr-1": {
+  "archivo": "qr-1.mp3",
+  "texto": "Pero ese puente no lo puedo hacer yo sola. Saquen el teléfono, escaneen este código, y pongan su nombre. Cada quien va a ser una luciérnaga."
+ },
+ "puente-1": {
+  "archivo": "puente-1.mp3",
+  "texto": "¿Listos? Toquen la pantalla del teléfono lo más rápido que puedan. ¡Cada toque ayuda a poner una tabla!"
+ },
+ "puente-2": {
+  "archivo": "puente-2.mp3",
+  "texto": "Y así, tabla por tabla, cada uno se animó a dar el primer paso. ¡Ayúdenlos a caminar!"
+ },
+ "puente-3": {
+  "archivo": "puente-3.mp3",
+  "texto": "Y se encontraron. ¡Mándenles corazones, que se lo ganaron!"
+ },
+ "mensajes-1": {
+  "archivo": "mensajes-1.mp3",
+  "texto": "Después vinieron las noches largas. Cada quien en su casa, y los mensajes cruzando el cielo de un lado a otro."
+ },
+ "mensajes-2": {
+  "archivo": "mensajes-2.mp3",
+  "texto": "Ahora ustedes: lancen avioncitos de papel desde su teléfono. ¡Cada uno enciende una luz entre los dos!"
+ },
+ "mensajes-3": {
+  "archivo": "mensajes-3.mp3",
+  "texto": "Y de tanto ir y venir, una noche los mensajes ya no alcanzaban."
+ },
+ "recuerdos-1": {
+  "archivo": "recuerdos-1.mp3",
+  "texto": "Y como toda buena historia, esta también tiene pruebas. Pero esta foto se me llenó de niebla. A cada quien le toca un cuadrito: límpienlo con el dedo, a ver qué aparece."
+ },
+ "recuerdos-2": {
+  "archivo": "recuerdos-2.mp3",
+  "texto": "Hay días que parecen cualquiera, hasta que uno los mira de vuelta."
+ },
+ "recuerdos-3": {
+  "archivo": "recuerdos-3.mp3",
+  "texto": "Esta también está empañada, y es de las buenas. ¡A limpiar todos!"
+ },
+ "recuerdos-4": {
+  "archivo": "recuerdos-4.mp3",
+  "texto": "Y mira por dónde van ya."
+ },
+ "viaje-1": {
+  "archivo": "viaje-1.mp3",
+  "texto": "Y entonces empezó el viaje. Mantengan el dedo en la llama de su teléfono, que este globo no sube solo."
+ },
+ "viaje-2": {
+  "archivo": "viaje-2.mp3",
+  "texto": "Aquí va la segunda parada: algo que vivieron juntos y que no se les olvida."
+ },
+ "viaje-3": {
+  "archivo": "viaje-3.mp3",
+  "texto": "Y aquí la tercera, la que lo hizo oficial. ¡Más fuego, que se nos cae el globo!"
+ },
+ "encuesta-1": {
+  "archivo": "encuesta-1.mp3",
+  "texto": "Ahora les toca a ustedes. A ver, ¿quién creen que dio el primer paso? Voten en su teléfono."
+ },
+ "encuesta-2": {
+  "archivo": "encuesta-2.mp3",
+  "texto": "¡Se cerró la votación! Esto fue lo que dijo la sala. La verdad, que la cuenten ellos."
+ },
+ "encuesta-3": {
+  "archivo": "encuesta-3.mp3",
+  "texto": "Otra, y esta es delicada: ¿quién de los dos es más dramático?"
+ },
+ "encuesta-4": {
+  "archivo": "encuesta-4.mp3",
+  "texto": "Yo no dije nada. Lo dijeron ustedes."
+ },
+ "encuesta-5": {
+  "archivo": "encuesta-5.mp3",
+  "texto": "La última: cuando pelean, ¿quién pide perdón primero?"
+ },
+ "encuesta-6": {
+  "archivo": "encuesta-6.mp3",
+  "texto": "Anotado queda. Para la próxima pelea, ya saben a quién le toca."
+ },
+ "final-1": {
+  "archivo": "final-1.mp3",
+  "texto": "Antes de irnos, escríbanles un deseo. Cada uno va a subir al cielo en su propia linterna."
+ },
+ "final-2": {
+  "archivo": "final-2.mp3",
+  "texto": "Mírenlos ahí. Con todo lo vivido, y con todo lo que falta por vivir."
+ },
+ "final-3": {
+  "archivo": "final-3.mp3",
+  "texto": "Me queda una sola cosa que pedirles. Enciendan su luz en el teléfono, y levántenlo bien alto, con la pantalla hacia ellos dos. Cada luz que se encienda sube a su cielo."
+ },
+ "final-4": {
+  "archivo": "final-4.mp3",
+  "texto": "Esta historia no se acaba aquí. Apenas empieza. Buenas noches."
+ }
+}
