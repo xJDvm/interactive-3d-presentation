@@ -1,118 +1,257 @@
 {
+ "adv-1": {
+  "archivo": "adv-1.mp3",
+  "texto": "Antes de empezar, un aviso importante. Bueno, dos.",
+  "voz": "8bde8f24"
+ },
+ "adv-2": {
+  "archivo": "adv-2.mp3",
+  "texto": "Esta historia es un ejemplo inventado. Los nervios, en cambio, son de verdad.",
+  "voz": "8bde8f24"
+ },
  "portada-2": {
   "archivo": "portada-2.mp3",
-  "texto": "¡Ay! ¿Ya llegó todo el mundo? Perdón, me quedé dormida. Yo soy la Luna, y esta noche me toca contarles una historia."
+  "texto": "¡Ay! ¿Ya llegó todo el mundo? Perdón, me quedé dormida. Yo soy la Luna, y esta noche me toca contarles una historia.",
+  "voz": "8bde8f24"
  },
  "portada-3": {
   "archivo": "portada-3.mp3",
-  "texto": "Es una historia de amor. De las de verdad: con nervios, con risas, y con dos personas que todavía no sabían lo que les venía."
+  "texto": "Es una historia de amor. De las de verdad: con nervios, con risas, y con dos personas que todavía no sabían lo que les venía.",
+  "voz": "8bde8f24"
  },
  "mundos-1": {
   "archivo": "mundos-1.mp3",
-  "texto": "Había una vez un muchacho que vivía muy tranquilo en su propio mundo."
+  "texto": "Había una vez un muchacho que vivía muy tranquilo en su propio mundo.",
+  "voz": "8bde8f24"
  },
  "mundos-2": {
   "archivo": "mundos-2.mp3",
-  "texto": "Y no tan lejos, una muchacha que vivía muy feliz en el suyo."
+  "texto": "Y no tan lejos, una muchacha que vivía muy feliz en el suyo.",
+  "voz": "8bde8f24"
  },
  "mundos-3": {
   "archivo": "mundos-3.mp3",
-  "texto": "Dos mundos distintos, debajo del mismo cielo. Yo los veía a los dos desde arriba, y pensaba: aquí lo que falta es un puente."
+  "texto": "Dos mundos distintos, debajo del mismo cielo. Yo los veía a los dos desde arriba, y pensaba: aquí lo que falta es un puente.",
+  "voz": "8bde8f24"
  },
  "qr-1": {
   "archivo": "qr-1.mp3",
-  "texto": "Pero ese puente no lo puedo hacer yo sola. Saquen el teléfono, escaneen este código, y pongan su nombre. Cada quien va a ser una luciérnaga."
+  "texto": "Pero ese puente no lo puedo hacer yo sola. Saquen el teléfono, escaneen este código, y pongan su nombre. Cada quien va a ser una luciérnaga.",
+  "voz": "8bde8f24"
  },
  "puente-1": {
   "archivo": "puente-1.mp3",
-  "texto": "¿Listos? Toquen la pantalla del teléfono lo más rápido que puedan. ¡Cada toque ayuda a poner una tabla!"
+  "texto": "¿Listos? Toquen la pantalla del teléfono lo más rápido que puedan. ¡Cada toque ayuda a poner una tabla!",
+  "voz": "8bde8f24"
  },
  "puente-2": {
   "archivo": "puente-2.mp3",
-  "texto": "Y así, tabla por tabla, cada uno se animó a dar el primer paso. ¡Ayúdenlos a caminar!"
+  "texto": "Y así, tabla por tabla, cada uno se animó a dar el primer paso. ¡Ayúdenlos a caminar!",
+  "voz": "8bde8f24"
  },
  "puente-3": {
   "archivo": "puente-3.mp3",
-  "texto": "Y se encontraron. ¡Mándenles corazones, que se lo ganaron!"
+  "texto": "Y se encontraron. ¡Mándenles corazones, que se lo ganaron!",
+  "voz": "8bde8f24"
  },
  "mensajes-1": {
   "archivo": "mensajes-1.mp3",
-  "texto": "Después vinieron las noches largas. Cada quien en su casa, y los mensajes cruzando el cielo de un lado a otro."
+  "texto": "Después vinieron las noches largas. Cada quien en su casa, y los mensajes cruzando el cielo de un lado a otro.",
+  "voz": "8bde8f24"
  },
  "mensajes-2": {
   "archivo": "mensajes-2.mp3",
-  "texto": "Ahora ustedes: lancen avioncitos de papel desde su teléfono. ¡Cada uno enciende una luz entre los dos!"
+  "texto": "Ahora ustedes: lancen avioncitos de papel desde su teléfono. ¡Cada uno enciende una luz entre los dos!",
+  "voz": "8bde8f24"
  },
  "mensajes-3": {
   "archivo": "mensajes-3.mp3",
-  "texto": "Y de tanto ir y venir, una noche los mensajes ya no alcanzaban."
+  "texto": "Y de tanto ir y venir, una noche los mensajes ya no alcanzaban.",
+  "voz": "8bde8f24"
+ },
+ "juego-estrellas": {
+  "archivo": "juego-estrellas.mp3",
+  "texto": "¡Alto ahí! Soy el Heraldo, y por este cielo no pasa nadie sin demostrar su valor. Atrapad las estrellas doradas y huid de las rojas. ¡Ya!",
+  "voz": "a457cdb6"
+ },
+ "juego-estrellas-fin": {
+  "archivo": "juego-estrellas-fin.mp3",
+  "texto": "Nada mal, para ser luciérnagas. Podéis pasar.",
+  "voz": "a457cdb6"
+ },
+ "juego-fallo": {
+  "archivo": "juego-fallo.mp3",
+  "texto": "¡No lo habéis logrado! Aquí termina el cuento… salvo que queráis intentarlo otra vez.",
+  "voz": "a457cdb6"
+ },
+ "padel-1": {
+  "archivo": "padel-1.mp3",
+  "texto": "Un domingo los invitaron a un torneo. Ninguno de los dos había agarrado una raqueta en su vida.",
+  "voz": "8bde8f24"
+ },
+ "padel-2": {
+  "archivo": "padel-2.mp3",
+  "texto": "¡Ayúdenlos! Toquen la pantalla del teléfono para devolver la pelota, y no paren.",
+  "voz": "8bde8f24"
+ },
+ "padel-3": {
+  "archivo": "padel-3.mp3",
+  "texto": "Miren esto en cámara lenta. La pelota sube, los dos corren, los dos gritan «¡mía!»…",
+  "voz": "8bde8f24"
+ },
+ "padel-4": {
+  "archivo": "padel-4.mp3",
+  "texto": "Y ninguno le pegó. Pero se rieron tanto que nadie volvió a mirar el marcador.",
+  "voz": "8bde8f24"
+ },
+ "fin-1": {
+  "archivo": "fin-1.mp3",
+  "texto": "Se despidieron, cada quien tomó su camino, y colorín colorado, este cuento se ha acabado.",
+  "voz": "8bde8f24"
+ },
+ "fin-2": {
+  "archivo": "fin-2.mp3",
+  "texto": "¡Mentira! Es que me encanta ver esas caras. Vamos, que falta la mejor parte.",
+  "voz": "8bde8f24"
+ },
+ "mas-dramatico-pregunta": {
+  "archivo": "mas-dramatico-pregunta.mp3",
+  "texto": "Una pregunta delicada: ¿quién de los dos es más dramático? Voten en su teléfono.",
+  "voz": "8bde8f24"
+ },
+ "mas-dramatico-verdad": {
+  "archivo": "mas-dramatico-verdad.mp3",
+  "texto": "Yo no dije nada. Lo dijeron ustedes.",
+  "voz": "8bde8f24"
+ },
+ "juego-retrato": {
+  "archivo": "juego-retrato.mp3",
+  "texto": "¡He vuelto! Y necesito un retrato para mi salón. Dibujadme en vuestro teléfono, y cuidado con mi bigote.",
+  "voz": "a457cdb6"
+ },
+ "juego-retrato-voto": {
+  "archivo": "juego-retrato-voto.mp3",
+  "texto": "Qué… variedad de narices. Votad por vuestro retrato favorito.",
+  "voz": "a457cdb6"
+ },
+ "juego-retrato-fin": {
+  "archivo": "juego-retrato-fin.mp3",
+  "texto": "Lo colgaré donde nadie lo vea. Seguid con vuestro cuento.",
+  "voz": "a457cdb6"
  },
  "recuerdos-1": {
   "archivo": "recuerdos-1.mp3",
-  "texto": "Y como toda buena historia, esta también tiene pruebas. Pero esta foto se me llenó de niebla. A cada quien le toca un cuadrito: límpienlo con el dedo, a ver qué aparece."
+  "texto": "Y como toda buena historia, esta también tiene pruebas. Pero esta foto se me llenó de niebla. A cada quien le toca un cuadrito: límpienlo con el dedo, a ver qué aparece.",
+  "voz": "8bde8f24"
  },
  "recuerdos-2": {
   "archivo": "recuerdos-2.mp3",
-  "texto": "Hay días que parecen cualquiera, hasta que uno los mira de vuelta."
+  "texto": "Hay días que parecen cualquiera, hasta que uno los mira de vuelta.",
+  "voz": "8bde8f24"
  },
  "recuerdos-3": {
   "archivo": "recuerdos-3.mp3",
-  "texto": "Esta también está empañada, y es de las buenas. ¡A limpiar todos!"
+  "texto": "Esta también está empañada, y es de las buenas. ¡A limpiar todos!",
+  "voz": "8bde8f24"
  },
  "recuerdos-4": {
   "archivo": "recuerdos-4.mp3",
-  "texto": "Y mira por dónde van ya."
+  "texto": "Y mira por dónde van ya.",
+  "voz": "8bde8f24"
  },
  "viaje-1": {
   "archivo": "viaje-1.mp3",
-  "texto": "Y entonces empezó el viaje. Mantengan el dedo en la llama de su teléfono, que este globo no sube solo."
+  "texto": "Y entonces empezó el viaje. Mantengan el dedo en la llama de su teléfono, que este globo no sube solo.",
+  "voz": "8bde8f24"
  },
  "viaje-2": {
   "archivo": "viaje-2.mp3",
-  "texto": "Aquí va la segunda parada: algo que vivieron juntos y que no se les olvida."
+  "texto": "Aquí va la segunda parada: algo que vivieron juntos y que no se les olvida. Dibujen en su teléfono cómo se lo imaginan.",
+  "voz": "8bde8f24"
  },
  "viaje-3": {
   "archivo": "viaje-3.mp3",
-  "texto": "Y aquí la tercera, la que lo hizo oficial. ¡Más fuego, que se nos cae el globo!"
+  "texto": "Y aquí la tercera, la que lo hizo oficial. ¡Más fuego, que se nos cae el globo!",
+  "voz": "8bde8f24"
  },
- "encuesta-1": {
-  "archivo": "encuesta-1.mp3",
-  "texto": "Ahora les toca a ustedes. A ver, ¿quién creen que dio el primer paso? Voten en su teléfono."
+ "postre-previa": {
+  "archivo": "postre-previa.mp3",
+  "texto": "En una de esas paradas había un carrito de helados. Pidieron dos, y sobró un bocado.",
+  "voz": "8bde8f24"
  },
- "encuesta-2": {
-  "archivo": "encuesta-2.mp3",
-  "texto": "¡Se cerró la votación! Esto fue lo que dijo la sala. La verdad, que la cuenten ellos."
+ "postre-pregunta": {
+  "archivo": "postre-pregunta.mp3",
+  "texto": "Ahora piensen bien. ¿Quién se come siempre el último bocado?",
+  "voz": "8bde8f24"
  },
- "encuesta-3": {
-  "archivo": "encuesta-3.mp3",
-  "texto": "Otra, y esta es delicada: ¿quién de los dos es más dramático?"
+ "postre-acierto": {
+  "archivo": "postre-acierto.mp3",
+  "texto": "¡Muy bien! Se nota que han comido con ellos.",
+  "voz": "8bde8f24"
  },
- "encuesta-4": {
-  "archivo": "encuesta-4.mp3",
-  "texto": "Yo no dije nada. Lo dijeron ustedes."
+ "postre-fallo": {
+  "archivo": "postre-fallo.mp3",
+  "texto": "No, no. Acaban de culpar a quien se quedó con hambre.",
+  "voz": "8bde8f24"
  },
- "encuesta-5": {
-  "archivo": "encuesta-5.mp3",
-  "texto": "La última: cuando pelean, ¿quién pide perdón primero?"
+ "postre-empate": {
+  "archivo": "postre-empate.mp3",
+  "texto": "Quedaron empatados. Alguien aquí está protegiendo a alguien.",
+  "voz": "8bde8f24"
  },
- "encuesta-6": {
-  "archivo": "encuesta-6.mp3",
-  "texto": "Anotado queda. Para la próxima pelea, ya saben a quién le toca."
+ "postre-verdad": {
+  "archivo": "postre-verdad.mp3",
+  "texto": "Fue él. Dice que lo hace para que no se desperdicie.",
+  "voz": "8bde8f24"
+ },
+ "juego-reflejos": {
+  "archivo": "juego-reflejos.mp3",
+  "texto": "La última prueba es de reflejos. Tocad solo cuando el teléfono se ilumine. Ni antes, ni mucho después.",
+  "voz": "a457cdb6"
+ },
+ "juego-reflejos-fin": {
+  "archivo": "juego-reflejos-fin.mp3",
+  "texto": "Rápidos como un rayo. Un rayo con sueño, pero un rayo.",
+  "voz": "a457cdb6"
+ },
+ "juego-podio": {
+  "archivo": "juego-podio.mp3",
+  "texto": "He contado cada punto con mis cinco puntas. Y la corona se la lleva…",
+  "voz": "a457cdb6"
+ },
+ "juego-podio-fin": {
+  "archivo": "juego-podio-fin.mp3",
+  "texto": "¡Una reverencia, por favor! El Heraldo se retira, y con estilo.",
+  "voz": "a457cdb6"
  },
  "final-1": {
   "archivo": "final-1.mp3",
-  "texto": "Antes de irnos, escríbanles un deseo. Cada uno va a subir al cielo en su propia linterna."
+  "texto": "Antes de irnos, escríbanles un deseo. Cada uno va a subir al cielo en su propia linterna.",
+  "voz": "8bde8f24"
  },
  "final-2": {
   "archivo": "final-2.mp3",
-  "texto": "Mírenlos ahí. Con todo lo vivido, y con todo lo que falta por vivir."
+  "texto": "Mírenlos ahí. Con todo lo vivido, y con todo lo que falta por vivir.",
+  "voz": "8bde8f24"
  },
  "final-3": {
   "archivo": "final-3.mp3",
-  "texto": "Me queda una sola cosa que pedirles. Enciendan su luz en el teléfono, y levántenlo bien alto, con la pantalla hacia ellos dos. Cada luz que se encienda sube a su cielo."
+  "texto": "Me queda una sola cosa que pedirles. Enciendan su luz en el teléfono, y levántenlo bien alto, con la pantalla hacia ellos dos. Cada luz que se encienda sube a su cielo.",
+  "voz": "8bde8f24"
  },
  "final-4": {
   "archivo": "final-4.mp3",
-  "texto": "Esta historia no se acaba aquí. Apenas empieza. Buenas noches."
+  "texto": "Esta historia no se acaba aquí. Apenas empieza. Buenas noches.",
+  "voz": "8bde8f24"
+ },
+ "final-5": {
+  "archivo": "final-5.mp3",
+  "texto": "Y estos son los nombres de todos los que la hicieron posible esta noche.",
+  "voz": "8bde8f24"
+ },
+ "poscreditos": {
+  "archivo": "poscreditos.mp3",
+  "texto": "¿Todavía están aquí? Entonces guarden un secreto: yo ya sé cómo sigue.",
+  "voz": "8bde8f24"
  }
 }

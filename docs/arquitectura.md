@@ -47,3 +47,21 @@ npm install && npm run desplegar
 Está hecho para el plan gratis: 100.000 peticiones diarias, archivos estáticos ilimitados y Durable Objects con SQLite. No usa bases de datos, R2 ni nada de pago. Una noche con unas 12 personas gasta una fracción mínima. En el plan gratis, al pasar el límite el servicio se detiene hasta el día siguiente (medianoche UTC).
 
 Las fotos quedan en una dirección pública, sin contraseña aunque oculta a los buscadores: quien tenga el enlace podrá verlas.
+
+## Precarga
+
+`src/presentacion/precarga.ts` corre antes de mostrar la primera escena:
+
+1. Baja voces y fotos con reintentos y las deja en memoria (`src/compartido/recursos.ts`). Las voces quedan descomprimidas. Toda foto se pide con `recurso(src)`, que devuelve la copia en memoria.
+2. Dibuja una vez cada mundo con todo a la vista. Sin esto, la tarjeta gráfica prepara cada escena al entrar y se nota un tirón.
+
+Una textura que se arme de forma asíncrona en un mundo nuevo debe agregarse a `armando` para que la precarga la espere. Lo que se crea durante la función (luciérnagas, linternas, reacciones) necesita una muestra en el bloque «Preparar antes de empezar» de `main.ts`.
+
+Los teléfonos reciben en cada vista la lista `precarga` con la foto que van a limpiar, y la guardan al entrar.
+
+## Retraso entre pantalla y teléfonos
+
+- **Toques:** el primero sale al instante; los que siguen muy rápido se juntan cada 70 ms (`alInstante` en `src/telefono/main.ts`). La posición de la luciérnaga va cada 48 ms.
+- **Servidor:** lo que se ve en vivo se reparte primero y se guarda después, sin esperar al disco (`YA` en `src/servidor/sala.ts`).
+- **Wi-Fi colgado:** si el servidor no contesta dos señales seguidas, una cada 3 s, se abre otra conexión.
+- **Teléfono:** todas las pantallas y dibujos vienen en el primer archivo, y la foto para limpiar se baja y se dibuja al entrar.

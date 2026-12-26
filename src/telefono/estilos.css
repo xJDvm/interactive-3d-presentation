@@ -107,3 +107,82 @@ svg.ico { display: block; width: 100%; height: 100%; }
 #red { position: fixed; z-index: 9; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 8px); background: #1a2150; color: #fff6e4; font-size: 15px; font-weight: 600; padding: 8px 16px; border-radius: 14px; }
 @media (max-height: 620px) { .vista { gap: 10px; } .linterna textarea { height: 96px; } }
 @media (prefers-reduced-motion: reduce) { .bicho, .bicho .ala, .lanzar, .vista, .fogata.viva .llama path { animation: none; } }
+
+.pelota .pala { transform-origin: 160px 420px; }
+.pelota.da .pala { animation: raquetazo .26s ease-out; }
+.pelota.da .pelota { animation: rebota .62s cubic-bezier(.2,.7,.6,1); }
+.pesa .barra { transform: translateY(46px); }
+.pesa.da .barra { animation: alzada .42s cubic-bezier(.3,1.2,.5,1); }
+.anillos .llave { transform-origin: 150px 150px; }
+.anillos.da .llave { animation: late .3s; }
+@keyframes raquetazo { 40% { transform: translateY(-26px) rotate(calc(var(--lado, 1) * 11deg)); } }
+@keyframes rebota { 45% { transform: translate(calc(var(--lado, 1) * 34px), -150px) scale(.55); } }
+@keyframes alzada { 45% { transform: translateY(-58px); } }
+@keyframes late { 40% { transform: scale(1.28); } }
+
+/* Rastro de luz de la luciérnaga */
+.polvo { position: fixed; z-index: 1; margin: -10px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #fff 0 12%, var(--mio) 34%, transparent 70%); animation: apaga 1.1s ease-out forwards; }
+@keyframes apaga { to { opacity: 0; transform: translateY(26px) scale(.3); } }
+.bicho.movible svg { filter: drop-shadow(0 0 18px var(--mio)); }
+.frio { filter: saturate(.45) brightness(1.08); }
+.frio h1 { color: #cfe6ff; }
+.cuenta { font: 400 22px 'Caprasimo', serif; min-height: 30px; }
+
+/* Globo */
+.globo { grid-template-columns: 74px 1fr; gap: 6px; }
+.subida { height: 100%; max-height: 420px; }
+.subida svg { height: 100%; width: 100%; }
+.globo .fogata { height: 100%; }
+
+/* Dibujo */
+.dibujar { gap: 11px; }
+.dibujar h1 { font-size: clamp(25px, 7.6vw, 36px); }
+/* La hoja usa solo el alto que queda libre, para no tapar los colores en teléfonos bajos o con título largo */
+.dibujar .centro { container-type: size; }
+.marco-hoja { position: relative; width: min(100%, 47vh); width: min(100cqw, 100cqh); aspect-ratio: 1; }
+.tintas { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; width: 100%; max-width: 340px; }
+.tintas button { min-height: 0; height: 38px; padding: 0; border-radius: 19px; background: var(--c); box-shadow: inset 0 0 0 2px rgb(255 246 228 / .35); }
+.tintas button[aria-pressed=true] { box-shadow: 0 0 0 3px #131a44, 0 0 0 6px #fff6e4, 0 0 18px 6px var(--c); }
+.utiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; width: 100%; max-width: 340px; }
+.utiles button { min-height: 0; height: 46px; padding: 0; border-radius: 15px; background: rgb(255 246 228 / .16); display: grid; place-items: center; }
+.utiles button[aria-pressed=true] { background: rgb(255 246 228 / .34); box-shadow: inset 0 0 0 3px #fff6e4; }
+.utiles i { width: var(--t); height: var(--t); border-radius: 50%; background: var(--tinta-actual); box-shadow: 0 0 0 1.5px rgb(255 246 228 / .5); }
+.utiles svg { width: 26px; height: 26px; }
+.pluma { position: absolute; left: 50%; top: 50%; width: 74px; height: 74px; margin: -52px 0 0 -37px; pointer-events: none; filter: drop-shadow(0 0 12px var(--mio)); }
+.pluma svg { width: 100%; height: 100%; }
+.hoja { width: 100%; aspect-ratio: 1; border-radius: 26px; background: #18214f; box-shadow: inset 0 0 0 4px var(--mio), 0 12px 40px rgb(6 10 36 / .4); touch-action: none; cursor: crosshair; }
+.hoja.vuela { position: fixed; z-index: 6; background: none; box-shadow: none; animation: sube .85s cubic-bezier(.4,0,.8,.6) forwards; --dx: 0px; --g: 12deg; pointer-events: none; }
+@media (max-height: 620px) { .dibujar { gap: 8px; } .dibujar h1 { font-size: 22px; } .tintas, .utiles { gap: 6px; } .tintas button { height: 32px; } .utiles button { height: 38px; } .dibujar .principal { min-height: 48px; } }
+.cerrado .hoja, .cerrado .tintas, .cerrado .utiles { pointer-events: none; opacity: .5; }
+
+/* Votar por lados */
+.zonas { position: fixed; inset: 0; display: flex; z-index: 0; }
+.zona { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 36vh 6px 0; background: linear-gradient(transparent 20%, var(--c)); opacity: .55; transition: opacity .3s; border-radius: 0; }
+.zona span { font: 400 27px/1.1 'Caprasimo', serif; text-wrap: balance; }
+.zona b { font: 400 46px/1 'Caprasimo', serif; min-height: 46px; }
+.zona.mia { opacity: 1; box-shadow: inset 0 0 0 5px #fff6e4; }
+.zona.gana { opacity: 1; background: linear-gradient(transparent 20%, #e0a02c); }
+.votar h1, .votar p, .votar .centro { position: relative; z-index: 1; }
+.votar h1, .votar p { pointer-events: none; }
+.votar .centro { pointer-events: none; }
+.votar .bicho { pointer-events: auto; width: min(38vw, 22vh); align-self: start; margin-top: 3vh; }
+
+/* Pruebas del Heraldo */
+.cielo { align-self: stretch; border-radius: 26px; overflow: hidden; background: rgb(8 14 44 / .45); }
+.cielo canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.todo { position: fixed; inset: 0; width: 100%; display: grid; place-content: center; gap: 14px; padding: 24px; touch-action: none; background: #0a0f26; }
+.reflejo[data-e=ya] .todo { background: radial-gradient(circle at 50% 45%, #fffbe8, #ffd166 60%); color: var(--tinta); }
+.reflejo[data-e=ya] h1 { font-size: 84px; }
+.reflejo[data-e=bien] .todo { background: #1f6b5c; }
+.reflejo[data-e=mal] .todo { background: #7c2435; }
+.autores:has(:nth-child(5)) { grid-template-columns: 1fr 1fr; gap: 10px; }
+.autores:has(:nth-child(5)) button { font-size: 20px; min-height: 66px; padding-right: 10px; }
+.autores button:disabled:not(.mia) { opacity: .5; }
+.autor { box-shadow: inset 10px 0 0 var(--c); padding-left: 30px !important; }
+.puntos { list-style: none; padding: 0; width: 100%; max-width: 420px; display: grid; gap: 9px; }
+.puntos li { display: flex; justify-content: space-between; padding: 11px 20px; border-radius: 18px; font-size: 20px; font-weight: 700; background: color-mix(in srgb, var(--c) 38%, #161d48); }
+.puntos .yo { box-shadow: inset 0 0 0 3px #fff6e4; }
+.puntos b { font: 400 23px 'Caprasimo', serif; }
+/* Con la animación de entrada, lo fijo se mediría contra la vista y no contra la pantalla */
+.vista.votar, .vista.reflejo { animation: none; }
+.reflejo { color: #fff6e4; }

@@ -2,6 +2,7 @@ import { THREE, V, malla, grupo, mate, caja, esfera, lienzo, escribir, extruir, 
 import { Persona } from './persona';
 import { casa, corazon3d, flores, isla, pasto, saman } from './piezas';
 import { geoAvion } from './aviones';
+import { Confeti } from './reparto';
 import { ritmo } from './ritmo';
 import type { Mundo } from './mundos';
 import { HITOS, PAREJA, type Icono } from '../../contenido/historia';
@@ -52,8 +53,12 @@ const FIGURAS: Record<Icono, () => THREE.Object3D> = {
 /** La pareja viaja en globo. Cada toma es un hito; se agregan o quitan en `HITOS`. */
 export class ViajeEnGlobo implements Mundo {
   raiz = new THREE.Group();
-  /** Calor que mandan los teléfonos: 0..1. */
-  private calor = 0;
+  /** 0..1: cuánta gente mantiene viva la llama y qué tan alto llegó. Arriba espera una estrella. */
+  calor = 0;
+  altura = 0;
+  private estrella: THREE.Mesh;
+  private logro = 0;
+  private confeti = new Confeti(90, 7, 8);
   private llama: THREE.Mesh;
   private globo = grupo(this.raiz);
   private alza = 0;
@@ -65,6 +70,7 @@ export class ViajeEnGlobo implements Mundo {
   private tomaPrevia = -1;
 
   constructor() {
+    this.estrella = malla(extruir(formaEstrella(1.5), 0.2, 0.08), mate('#ffd166', { emissive: '#ffb648', emissiveIntensity: 0.4 }), this.raiz); this.estrella.castShadow = false; this.raiz.add(this.confeti.raiz);
     HITOS.forEach((h, i) => {
       const g = grupo(this.raiz, xHito(i) + 2.7, 0, 0), giro = h.icono === 'casa' ? -0.2 : 0;
       g.add(isla(2.5, 90 + i * 3)); pasto(g, 2.5, 80, 91 + i, 0.35, [[0, -0.1, 1.1]]); flores(g, 2.4, 18, 95 + i, ['#ffd166', '#fff3d6', '#8fc7ff'], 0.35, [[0, -0.1, 1.2]]);
@@ -92,8 +98,6 @@ export class ViajeEnGlobo implements Mundo {
     for (const [p, x] of [[this.el, -0.36], [this.ella, 0.36]] as const) { p.raiz.position.set(x, 0.32, 0); p.raiz.scale.setScalar(0.92); this.globo.add(p.raiz); }
   }
 
-  /** `n` es la fuerza de un aviso del teléfono, ya repartida entre los conectados. */
-  soplar(n: number) { this.calor = Math.min(1, this.calor + n); }
   /** Dónde está la canasta, para que las luciérnagas la acompañen. */
   get canasta() { return this.globo.position; }
 
@@ -106,14 +110,18 @@ export class ViajeEnGlobo implements Mundo {
     this.tomaPrevia = en ? m : -1;
     const q = en ? suave(tramo(tm, 0.1, 3.4)) : 1;
     this.x = en ? mezclar(this.x0, xHito(i), q) : xHito(i);
-    this.calor = Math.max(0, this.calor - dt * 0.55);
-    this.alza = seguir(this.alza, this.calor, 1.6, dt);
+    const jugando = en && this.altura >= 0; this.alza = seguir(this.alza, jugando ? this.altura * 2.1 - 0.75 : 0.2, 2.2, dt);
     const viaja = Math.sin(q * Math.PI);
-    this.globo.position.set(this.x - 2.5 + Math.sin(t * 0.5) * 0.12, 0.7 + Math.sin(t * 0.9) * 0.14 + this.alza * 1.1 + viaja * 1.1, 0.4);
+    this.globo.position.set(this.x - 2.5 + Math.sin(t * 0.5) * 0.12, 0.7 + Math.sin(t * 0.9) * 0.14 + this.alza + viaja * 1.1, 0.4);
     this.globo.rotation.z = Math.sin(t * 0.8) * 0.02 - viaja * 0.09;
     const f = 0.35 + this.calor * 1.1 + viaja * 0.5 + Math.sin(t * 23) * 0.06;
     this.llama.scale.set(0.7 + f * 0.4, 0.8 + f * 1.5, 0.7 + f * 0.4); this.llama.position.y = 2.75 + f * 0.22;
 
+    // La estrella se enciende cuando la canasta llega a su altura
+    this.logro = seguir(this.logro, jugando && this.altura >= 1 ? 1 : 0, 4, dt);
+    const ve = jugando ? rebote(tramo(tm, 3, 0.8)) : 0; this.estrella.visible = ve > 0.01; this.estrella.scale.setScalar(Math.max(0.001, ve * (0.8 + this.logro * 0.7 + Math.sin(t * 3) * 0.04)));
+    this.estrella.position.set(xHito(i) - 0.75 - this.logro * 0.35, 3.75 + Math.sin(t * 1.3) * 0.06, 0.9); this.estrella.rotation.set(0, Math.sin(t * 0.9) * 0.5, this.logro * t * 0.6); (this.estrella.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.35 + this.altura * 0.4 + this.logro * 1.4;
+    this.confeti.raiz.position.x = xHito(i) - 1.5; this.confeti.activo = seguir(this.confeti.activo, this.logro > 0.5 ? 1 : 0, 2, dt); this.confeti.actualizar(dt, t);
     this.hitos.forEach((h, k) => {
       const ya = !en ? 1 : k < i ? 1 : k > i ? 0 : -1;
       const s = ya >= 0 ? ya : rebote(tramo(tm, Math.max(1.6, ritmo.en(0.15)), 0.8)), c = ya >= 0 ? ya : rebote(tramo(tm, Math.max(2.2, ritmo.en(0.3)), 0.7));

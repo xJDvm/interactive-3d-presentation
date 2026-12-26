@@ -1,11 +1,3 @@
-import type { Reaccion } from '../compartido/protocolo';
-
-export const ICONO: Record<Reaccion, string> = {
-  corazon: `<svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 90C44 80 7 62 7 34 7 10 38 4 50 28 62 4 93 10 93 34 93 62 56 80 50 90Z" fill="#e4574c"/><path d="M20 34c0-10 7-15 14-15" fill="none" stroke="#ffb3a3" stroke-width="7" stroke-linecap="round"/></svg>`,
-  estrella: `<svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8l13 27 30 4-22 21 6 30-27-15-27 15 6-30L7 39l30-4z" fill="#f7b733" stroke="#f7b733" stroke-width="8" stroke-linejoin="round"/></svg>`,
-  risa: `<svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43" fill="#ffd45e"/><path d="M24 43q9-13 18 0M58 43q9-13 18 0" fill="none" stroke="#4b2b38" stroke-width="6" stroke-linecap="round"/><path d="M25 56h50q-3 25-25 25T25 56z" fill="#4b2b38"/></svg>`,
-};
-
 export const luciernaga = (color: string) => `<svg viewBox="0 0 200 200" aria-hidden="true">
 <defs><radialGradient id="h"><stop offset="0" stop-color="${color}" stop-opacity=".95"/><stop offset=".5" stop-color="${color}" stop-opacity=".4"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient></defs>
 <circle cx="100" cy="124" r="98" fill="url(#h)"/>
@@ -50,6 +42,16 @@ export const focos = (p: number, n = 13) => {
   return `<svg viewBox="0 0 360 68" role="img" aria-label="Luces al ${Math.round(p * 100)} por ciento"><path d="M12 14Q180 74 348 14" fill="none" stroke="#fff6e4" stroke-opacity=".5" stroke-width="3"/>${t}</svg>`;
 };
 
+/** El globo que sube por la cuerda hasta la estrella. */
+export const subida = (p: number) => `<svg viewBox="0 0 90 360" role="img" aria-label="Altura del globo al ${Math.round(p * 100)} por ciento"><path d="M45 48V344" stroke="#fff6e4" stroke-opacity=".5" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 14"/><path transform="translate(15 4) scale(.6)" d="M50 8l13 27 30 4-22 21 6 30-27-15-27 15 6-30L7 39l30-4z" fill="#ffd166" stroke="#ffd166" stroke-width="${p >= 1 ? 16 : 6}" stroke-linejoin="round"/><g transform="translate(0 ${264 - p * 214})"><path d="M45 4c24 0 34 18 34 32 0 18-18 28-24 40H35C29 64 11 54 11 36 11 22 21 4 45 4z" fill="#ffc65c"/><path d="M45 4c10 6 14 20 14 32s-6 28-8 40H39c-2-12-8-28-8-40S35 10 45 4z" fill="#4f7fc0"/><rect x="33" y="82" width="24" height="16" rx="4" fill="#b87c4e"/></g></svg>`;
+
 export const fogata = `<svg viewBox="0 0 300 360" aria-hidden="true">
 <g class="llama"><path d="M150 20c14 62 84 96 84 176 0 54-38 88-84 88s-84-34-84-88c0-44 26-62 40-94 8 18 18 26 28 30 4-40 2-74 16-112z" fill="#f08a3c"/><path d="M152 118c10 40 46 60 46 106 0 34-22 54-48 54s-48-20-48-52c0-28 16-40 24-60 8 10 14 14 18 14 2-24 2-42 8-62z" fill="#ffd166"/><ellipse cx="150" cy="244" rx="23" ry="30" fill="#fff6d8"/></g>
 <rect x="86" y="284" width="128" height="26" rx="13" fill="#5b6478"/><rect x="110" y="306" width="80" height="40" rx="12" fill="#434a5e"/></svg>`;
+
+export const palaYpelota = (color: string) => `<svg viewBox="0 0 320 420" aria-hidden="true"><g class="pelota"><circle cx="160" cy="118" r="38" fill="${color}"/><path d="M128 98q34 18 62-6M130 140q32-16 62 4" fill="none" stroke="#fff6e4" stroke-width="6" stroke-linecap="round"/></g>
+<g class="pala"><rect x="142" y="322" width="36" height="96" rx="16" fill="#26306b"/><ellipse cx="160" cy="246" rx="92" ry="98" fill="#26306b"/><ellipse cx="160" cy="246" rx="76" ry="82" fill="#5cc8d7"/><g fill="#26306b">${[[0, 0], [-32, 0], [32, 0], [-16, -30], [16, -30], [-16, 30], [16, 30], [0, -56], [0, 56]].map(([x, y]) => `<circle cx="${160 + x}" cy="${246 + y}" r="7"/>`).join('')}</g></g></svg>`;
+export const pesa = (color: string) => `<svg viewBox="0 0 360 300" aria-hidden="true"><g class="barra"><rect x="20" y="142" width="320" height="16" rx="8" fill="#cfd6e2"/><rect x="60" y="62" width="34" height="176" rx="14" fill="${color}"/><rect x="266" y="62" width="34" height="176" rx="14" fill="${color}"/><rect x="34" y="92" width="24" height="116" rx="10" fill="#ffd166"/><rect x="302" y="92" width="24" height="116" rx="10" fill="#ffd166"/></g></svg>`;
+export const chispa = (color: string) => `<svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="120" fill="${color}" opacity=".22"/><circle cx="150" cy="150" r="84" fill="${color}" opacity=".4"/><path class="llave" d="M150 206C142 190 92 164 92 126 92 92 134 84 150 116 166 84 208 92 208 126 208 164 158 190 150 206Z" fill="#fff6e4"/></svg>`;
+/** Dos anillos que se van dibujando. */
+export const anillos = (p: number) => { const c = (x: number, col: string) => `<circle cx="${x}" cy="46" r="34" fill="none" stroke="#fff6e4" stroke-opacity=".22" stroke-width="8"/><circle cx="${x}" cy="46" r="34" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(p * 213.6).toFixed(1)} 214" transform="rotate(-90 ${x} 46)"/>`; return `<svg viewBox="0 0 360 92" role="img" aria-label="Deseos al ${Math.round(p * 100)} por ciento">${c(158, '#ffd166')}${c(202, '#ffb45c')}</svg>`; };

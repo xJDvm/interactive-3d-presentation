@@ -12,6 +12,9 @@ Edita solo `privado/contenido.ts` (créalo con `npm run privado`). Las formas es
 | Fotos | `FOTOS` | 1 a 12; `revelar: 'todos'` o `'nada'` |
 | Primeros mensajes | `MENSAJES` | 2 a 10, máximo 40 letras |
 | Paradas del viaje | `HITOS` | 1 a 7, unos 20 s cada una |
+| Qué escenas salen y en qué orden | `ORDEN` | `voto:id` para una pregunta, `juego:…` para una prueba del Heraldo |
+| Pruebas del Heraldo | `GUION['juego-…']` | otra voz; ver `docs/telefonos.md` |
+| Aviso inicial y créditos | `GUION['adv-n']`, `TEXTOS.avisos`, `GUION['final-5']`, `TEXTOS.creditos` | opcionales |
 | Votación | `ENCUESTAS` | unos 25 s por pregunta; `correcta: null` si no se revela |
 | Carteles y rótulos | `TEXTOS`, `TITULO` | |
 | Personajes | `PAREJA` | colores y peinado |
@@ -20,7 +23,7 @@ Edita solo `privado/contenido.ts` (créalo con `npm run privado`). Las formas es
 - No inventes hechos. Si falta un dato, pregúntalo o deja el relleno y dilo.
 - El narrador es un personaje (en el ejemplo, la Luna): habla a la sala, corto y cálido. Exclamaciones donde hay emoción, puntos suspensivos para las pausas.
 - Cada momento en que la sala juega debe decir qué hacer con el teléfono.
-- El orden de actos está en `src/contenido/historia.ts`. No agregues ids a `GUION` sin agregar allí el momento.
+- El orden de actos es `ORDEN`, en `contenido.ts`. Los momentos de cada escena y sus ids están en `src/contenido/historia.ts`: no agregues ids a `GUION` sin agregar allí el momento.
 
 ## Antes de entregar
 `npm run tipos` y `npm run tiempos` (unas 12 letras por segundo). Si se pasa, quita primero una pregunta y luego una parada. Muestra el guion completo para aprobarlo antes de grabar: regrabar cuesta créditos.

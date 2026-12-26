@@ -5,7 +5,7 @@ Lee los textos de privado/contenido.ts (o ejemplo/contenido.ts) y solo rehace lo
 texto o cuya voz cambiaron. Preparación y opciones: docs/voces.md
 Uso:  python3 herramientas/generar_voces.py [--todo] [--solo id ...] [--revisar]
 """
-import argparse, asyncio, hashlib, json, re, subprocess, sys, tempfile, urllib.request, wave
+import argparse, asyncio, hashlib, json, os, re, subprocess, sys, tempfile, urllib.request, wave
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -19,8 +19,16 @@ KOKORO = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-fi
 
 
 def guion():
-    js = "import('./src/contenido/historia.ts').then(m=>console.log(JSON.stringify(m.HISTORIA.flatMap(e=>e.momentos).filter(x=>x.voz).map(x=>[x.id,x.voz]))))"
+    js = "import('./src/contenido/historia.ts').then(m=>console.log(JSON.stringify(m.LINEAS)))"
     r = subprocess.run(["npx", "tsx", "-e", js], cwd=RAIZ, capture_output=True, text=True)
+    if r.returncode: sys.exit(r.stderr)
+    return json.loads(r.stdout)
+
+
+def suena(textos):
+    """Los textos como hay que leerlos: con los cambios de SUENA (contenido.ts)."""
+    js = "import('./src/contenido/historia.ts').then(m=>console.log(JSON.stringify(JSON.parse(process.env.TEXTOS).map(m.suena))))"
+    r = subprocess.run(["npx", "tsx", "-e", js], cwd=RAIZ, capture_output=True, text=True, env={**os.environ, "TEXTOS": json.dumps(textos)})
     if r.returncode: sys.exit(r.stderr)
     return json.loads(r.stdout)
 
@@ -126,7 +134,13 @@ def main():
     a = a.parse_args()
 
     c = json.loads(CONFIG.read_text())
-    firma = hashlib.sha1(json.dumps(c, sort_keys=True).encode()).hexdigest()[:8]
+    otras = c.pop("otras", {})  # otra voz para los momentos cuyo id empieza así: {"juego-": {"voz": "em_alex"}}
+
+    def config(id_):
+        return {**c, **next((v for k, v in otras.items() if id_.startswith(k)), {})}
+
+    def firma(id_):
+        return hashlib.sha1(json.dumps(config(id_), sort_keys=True).encode()).hexdigest()[:8]
     mf = MANIFIESTO
     previo = json.loads(mf.read_text()) if mf.exists() else {}
     momentos = guion()
@@ -139,7 +153,7 @@ def main():
         # Los audios puestos a mano ("fijo": true) nunca se pisan
         if v.get("fijo"): return True
         if a.solo: return id_ not in a.solo
-        return not a.todo and v["texto"] == texto and v.get("voz") == firma
+        return not a.todo and v["texto"] == texto and v.get("voz") == firma(id_)
 
     faltan = [(i, t) for i, t in momentos if not al_dia(i, t)]
     for i, t in momentos:
@@ -157,12 +171,14 @@ def main():
 
     VOCES.mkdir(parents=True, exist_ok=True)
     if faltan:
-        decir = MOTORES[c["motor"]](c)
+        motores = {}
         for id_, texto in faltan:
+            f, cfg = firma(id_), config(id_)
+            if f not in motores: motores[f] = MOTORES[cfg["motor"]](cfg)
             with tempfile.NamedTemporaryFile(suffix=".audio") as t:
-                decir(texto, t.name)
-                masterizar(t.name, VOCES / f"{id_}.mp3", c.get("filtro"))
-            nuevo[id_] = {"archivo": f"{id_}.mp3", "texto": texto, "voz": firma}
+                motores[f](suena([texto])[0], t.name)
+                masterizar(t.name, VOCES / f"{id_}.mp3", cfg.get("filtro"))
+            nuevo[id_] = {"archivo": f"{id_}.mp3", "texto": texto, "voz": f}
             guardar()  # si algo se corta a mitad, lo ya grabado no se pierde
             d = duracion(VOCES / f"{id_}.mp3")
             raro = "  ⚠ duración rara, escúchalo" if not 0.035 < d / len(texto) < 0.12 else ""

@@ -90,9 +90,22 @@ export class Efectos {
   /** Entre todos lo lograron. */
   /** Avioncito de papel que sale volando. */
   avion(vol = 1) { this.ruido(900, { a: 5200, dur: 0.45, vol: 0.2 * vol, q: 1.1, ataque: 0.05 }); this.campanita(hz(6), 0.1 * vol, 0.22, 0.6); }
+  /** Algo sale volando por el aire. */
+  lanzar(vol = 1) { this.ruido(500, { a: 1900, dur: 0.28, vol: 0.3 * vol, q: 1.2, ataque: 0.06 }); }
   /** Soplo del quemador; se repite cada cuarto de segundo mientras dura el dedo. */
   llama(calor: number) { this.ruido(240 + calor * 260, { a: 420 + calor * 500, dur: 0.42, vol: 0.12 + calor * 0.16, q: 0.6, ataque: 0.12 }); }
+  /** Silbato de los juegos. */
+  silbato(largo = false, vol = 1) { for (let i = 0; i < (largo ? 12 : 5); i++) { this.tono(2350, { a: 2480, dur: 0.05, vol: 0.13 * vol, tipo: 'square', en: i * 0.045 }); this.ruido(2600, { dur: 0.05, vol: 0.12 * vol, q: 6, en: i * 0.045 }); } }
+  /** Un error: atrapar la estrella roja o adelantarse. */
+  mal() { this.tono(190, { a: 95, dur: 0.24, vol: 0.4, tipo: 'sawtooth' }); }
   logro() { [0, 2, 3, 5].forEach((g, i) => this.campanita(hz(g), 0.22, i * 0.1, 0.8)); [0, 2, 3].forEach((g) => this.campanita(hz(g + 5), 0.13, 0.46, 1.4)); }
+
+  // ───────── Cancha, pool, gimnasio ─────────
+  raqueta(vol = 1) { const k = azar(0.92, 1.1); this.tono(420 * k, { a: 170 * k, dur: 0.1, vol: 0.55 * vol, tipo: 'triangle' }); this.ruido(1500 * k, { dur: 0.05, vol: 0.5 * vol, q: 0.9 }); this.campanita(hz(Math.floor(azar(3, 7))), 0.06 * vol, 0.03, 0.3); }
+  bola(vol = 1) { const k = azar(0.9, 1.15); this.tono(1900 * k, { a: 1500 * k, dur: 0.05, vol: 0.35 * vol }); this.ruido(3200 * k, { dur: 0.025, vol: 0.3 * vol }); }
+  pesa(vol = 1) { const k = azar(0.95, 1.05); this.tono(150 * k, { a: 90 * k, dur: 0.14, vol: 0.6 * vol, tipo: 'triangle' }); this.tono(1240 * k, { dur: 0.22, vol: 0.09 * vol }); this.tono(1870 * k, { dur: 0.16, vol: 0.06 * vol }); }
+  trueno(vol = 1) { this.ruido(420, { a: 60, dur: 2.4, vol: 0.9 * vol, q: 0.4, ataque: 0.03, filtro: 'lowpass' }); this.ruido(180, { a: 50, dur: 3, vol: 0.7 * vol, q: 0.5, en: 0.25, ataque: 0.2, filtro: 'lowpass' }); }
+  deseo(color: number) { const f = hz(color); this.campanita(f, 0.18, 0, 0.6); this.campanita(f * 1.5, 0.1, 0.07, 0.8); }
 
   // ───────── Reacciones ─────────
   reaccion(r: Reaccion, vol = 1) {
@@ -102,6 +115,17 @@ export class Efectos {
     } else if (r === 'estrella') { // brillo que sube
       const d = Math.floor(azar(3, 6)); for (let i = 0; i < 5; i++) this.campanita(hz(d + i) * 1.5, 0.11 * vol, i * 0.05, 0.4);
       this.ruido(6000, { a: 11000, dur: 0.35, vol: 0.05 * vol, ataque: 0.05 });
+    } else if (r === 'aplauso') { for (let i = 0; i < 7; i++) this.ruido(azar(1100, 2100), { dur: 0.045, vol: 0.34 * vol, q: 0.8, en: i * 0.07 + azar(0, 0.03) });
+    } else if (r === 'pelota' || r === 'balon') this.raqueta(vol);
+    else if (r === 'bola') { this.bola(vol); }
+    else if (r === 'pesa') this.pesa(vol);
+    else if (r === 'nota') { const d = Math.floor(azar(0, 5)); [0, 2, 1, 3].forEach((g, i) => this.tono(hz(d + g), { dur: 0.16, vol: 0.2 * vol, tipo: 'triangle', en: i * 0.12 }));
+    } else if (r === 'gato') { const f = azar(560, 700); this.tono(f, { a: f * 1.5, dur: 0.16, vol: 0.2 * vol, tipo: 'triangle', ataque: 0.04 }); this.tono(f * 1.5, { a: f * 0.8, dur: 0.34, vol: 0.2 * vol, tipo: 'triangle', en: 0.15, ataque: 0.02 });
+    } else if (r === 'tomate') { this.ruido(700, { a: 160, dur: 0.2, vol: 0.6 * vol, q: 0.7 }); this.tono(180, { a: 70, dur: 0.16, vol: 0.5 * vol });
+    } else if (r === 'roto') { // late una vez, se quiebra y cae
+      this.tono(320, { a: 190, dur: 0.12, vol: 0.45 * vol, tipo: 'triangle' }); this.ruido(3400, { a: 1500, dur: 0.07, vol: 0.4 * vol, q: 0.8, en: 0.2 });
+      [4, 2, 0].forEach((g, i) => this.campanita(hz(g), 0.13 * vol, 0.26 + i * 0.13, 0.5));
+    } else if (r === 'helado') { [5, 7].forEach((g, i) => this.campanita(hz(g), 0.17 * vol, i * 0.09, 0.4));
     } else { // "ja, ja, ja" de juguete
       const f = azar(480, 640); for (let i = 0; i < 4; i++) { const n = f * (1 - i * 0.07); this.tono(n * 1.35, { a: n * 0.85, dur: 0.1, vol: 0.3 * vol, tipo: 'triangle', en: i * 0.115, ataque: 0.012 }); this.ruido(1500, { dur: 0.05, vol: 0.09 * vol, en: i * 0.115 }); }
     }

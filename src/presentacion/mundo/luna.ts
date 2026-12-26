@@ -8,7 +8,10 @@ export class Luna {
   dormida = true;
   /** Dirección a la que mira, en -1..1. */
   mirada = new THREE.Vector2();
-  private cuerpo = grupo(this.raiz);
+  readonly cuerpo = grupo(this.raiz);
+  /** Sacudida al recibir un golpe: se apaga sola. */
+  private susto = 0;
+  private deLado = 1;
   private ojos: THREE.Group[] = [];
   private globos: THREE.Group[] = [];
   private cerrados: THREE.Mesh[] = [];
@@ -127,7 +130,11 @@ export class Luna {
     this.raiz.traverse((o) => { o.receiveShadow = false; });
   }
 
+  /** Algo le pegó: `lado` es -1 si fue a su izquierda en pantalla y 1 si fue a la derecha. */
+  recibir(lado: number) { this.susto = 1; this.deLado = lado; }
+
   actualizar(dt: number, t: number) {
+    this.susto = seguir(this.susto, 0, 4.5, dt);
     this.sueno = seguir(this.sueno, this.dormida ? 1 : 0, this.dormida ? 3 : 5, dt);
     this.abierta = seguir(this.abierta, limitar(this.boca), 26, dt);
     this.gesto = seguir(this.gesto, this.boca > 0.06 ? 1 : 0, 3, dt);
@@ -135,12 +142,12 @@ export class Luna {
 
     const ronca = Math.sin(t * 1.5) * 0.5 + 0.5;
     this.cuerpo.position.y = Math.sin(t * 1.35) * 0.035 + a * 0.02;
-    this.cuerpo.rotation.set(0.16 * s + a * -0.05, Math.sin(t * 0.7) * 0.1 * (1 - s) + this.mirada.x * 0.28, 0.24 * s + Math.sin(t * 1.9) * 0.05 * this.gesto);
+    this.cuerpo.rotation.set(0.16 * s + a * -0.05, Math.sin(t * 0.7) * 0.1 * (1 - s) + this.mirada.x * 0.28, 0.24 * s + Math.sin(t * 1.9) * 0.05 * this.gesto - this.deLado * this.susto * 0.2);
     const inf = 1 + ronca * 0.035 * s + a * 0.018;
     this.cuerpo.scale.set(inf, inf, inf);
 
     const ciclo = t % 4.3, guino = ciclo < 0.16 ? 1 - Math.abs(ciclo - 0.08) / 0.08 : 0;
-    const cierre = Math.max(s, guino);
+    const cierre = Math.max(s, guino, this.susto > 0.35 ? 1 : 0);
     for (const g of this.globos) { g.visible = cierre < 0.75; g.scale.y = 1 - cierre * 0.85; }
     for (const p of this.cerrados) p.visible = cierre >= 0.75;
     this.crema.emissiveIntensity = seguir(this.crema.emissiveIntensity, this.brillo, 2, dt);

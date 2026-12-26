@@ -39,6 +39,8 @@ Todos son gratis y sin cuenta.
 | `qwen` | `pip install mlx-audio soundfile` | Solo en Mac con Apple Silicon. Copia el audio de `muestra`; pide también `modelo` y `texto_muestra`. | no se usa |
 | `piper` | `pip install piper-tts` | En cualquier computadora. | el archivo del modelo dentro de `modelos-voz/` |
 
+**Dos personajes:** en `otras` va la voz de los momentos cuyo id empieza de cierta forma. El ejemplo usa `"juego-"` para el Heraldo; lo que no se ponga ahí se toma de la voz principal.
+
 `velocidad` funciona en `edge`, `kokoro` y `piper` (1 es normal). `filtro` es el toque final de ffmpeg: un poco de aire, como de noche.
 
 ## Poner un audio a mano

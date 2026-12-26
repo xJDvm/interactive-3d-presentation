@@ -18,6 +18,10 @@ export const PALETAS: Record<string, Paleta> = {
   tarde: { arriba: '#121a4c', medio: '#39509c', abajo: '#f0b878', nube: '#8c9ce0', sol: '#ffe0a2', fuerza: 3.1, dir: [6, 9, 7], cielo: '#a2b2f5', suelo: '#c99c80', amb: 1.4, estrellas: 0.85, aurora: 0, borde: '#ffdc9c', cerro: '#3a4a8c' },
   // Aurora
   ocaso: { arriba: '#0b1c46', medio: '#23528a', abajo: '#5fb0a8', nube: '#7c98d8', sol: '#ffe6b4', fuerza: 3.0, dir: [6, 8, 8], cielo: '#98b4f2', suelo: '#7a86b4', amb: 1.45, estrellas: 0.95, aurora: 1, borde: '#ffe2ac', cerro: '#24487c' },
+  // Suspenso: casi a oscuras, para que mande el reflector
+  misterio: { arriba: '#070b22', medio: '#141f4a', abajo: '#2c4470', nube: '#36457c', sol: '#c9d6ff', fuerza: 0.95, dir: [4, 8, 8], cielo: '#5d70b8', suelo: '#2c3560', amb: 0.95, estrellas: 0.8, aurora: 0, borde: '#a9bcff', cerro: '#1a2550' },
+  // Dorado de fiesta
+  gala: { arriba: '#0e1438', medio: '#2b3570', abajo: '#c98f4e', nube: '#6f78b8', sol: '#ffe0a0', fuerza: 2.5, dir: [5, 9, 8], cielo: '#8f9ce0', suelo: '#a8835c', amb: 1.4, estrellas: 1, aurora: 0, borde: '#ffd98a', cerro: '#2e3870' },
   // Noche cerrada, la de las linternas
   noche: { arriba: '#0c1534', medio: '#26396d', abajo: '#6f78ac', nube: '#5f70b4', sol: '#ffe9c0', fuerza: 2.1, dir: [4, 8, 10], cielo: '#7f92d0', suelo: '#5d5f8d', amb: 1.7, estrellas: 1, aurora: 0.35, borde: '#bccbff', cerro: '#2c3a68' },
 };

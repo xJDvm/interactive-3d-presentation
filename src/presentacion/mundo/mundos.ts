@@ -2,8 +2,9 @@ import { THREE, V, malla, grupo, mate, esfera, masa, nube, caja, lienzo, escribi
 import { Persona } from './persona';
 import { alturaIsla, Brote, casa, corazon3d, flores, isla, pasto, saman } from './piezas';
 import { ritmo } from './ritmo';
-import { FOTOS, PAREJA, TITULO, ENCUESTAS, type Encuesta } from '../../contenido/historia';
+import { FOTOS, PAREJA, TITULO } from '../../contenido/historia';
 import type { Deseo } from '../../compartido/protocolo';
+import { armando, recurso } from '../../compartido/recursos';
 import { borrarTrazo, fotoCuadrada, ilustracion, limpiarCuadro, pintarNiebla, type Rect } from '../../compartido/mural';
 
 /** `m` = momento dentro de la escena (desde 0); `tm` = segundos desde que empezó ese momento. */
@@ -296,12 +297,20 @@ export class Tendedero implements Mundo {
       const foto = malla(new THREE.PlaneGeometry(2.45, 2.45), mat, g, 0, -1.48, 0.032); foto.castShadow = false;
       const pie = malla(new THREE.PlaneGeometry(2.45, 0.5), new THREE.MeshBasicMaterial({ transparent: true, map: lienzo(980, 200, (c, w, h) => { c.fillStyle = '#1f2656'; escribir(c, f.pie, w / 2, h / 2, w * 0.92, 92); }) }), g, 0, -3.0, 0.032);
       pie.castShadow = false;
-      if (f.src) void fotoCuadrada(f.src, i, LADO).then((cv) => { (mat.map as THREE.CanvasTexture).image = cv; mat.map!.needsUpdate = true; });
+      if (f.src) armando.push(fotoCuadrada(f.src, i, LADO).then((cv) => { (mat.map as THREE.CanvasTexture).image = cv; mat.map!.needsUpdate = true; }));
       const cv = document.createElement('canvas'); cv.width = cv.height = LADO;
       const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
       const nm = new THREE.MeshBasicMaterial({ map: tx, transparent: true, toneMapped: false, opacity: 0 });
       const niebla = malla(new THREE.PlaneGeometry(2.45, 2.45), nm, g, 0, -1.48, 0.045); niebla.castShadow = niebla.receiveShadow = false; niebla.visible = false;
       this.nieblas.push({ c: cv.getContext('2d')!, tx, nm, niebla, puesta: false });
+      // Capturas de una aplicación: dos teléfonos colgados en vez de la foto
+      f.pantallas?.slice(0, 2).forEach((src, k) => {
+        if (!k) { g.children.forEach((h) => { h.visible = false; }); }
+        const tel = grupo(g, f.pantallas!.length > 1 ? (k ? 0.88 : -0.88) : 0, -1.78, 0.03); tel.rotation.z = k ? -0.035 : 0.035;
+        malla(caja(1.58, 3.22, 0.1, 0.05), mate('#1b2458', { roughness: 0.4 }), tel);
+        const pm = new THREE.MeshBasicMaterial({ toneMapped: false, color: '#26306b' }), cara = malla(new THREE.PlaneGeometry(1.44, 3.08), pm, tel, 0, 0, 0.053); cara.castShadow = false;
+        armando.push(new THREE.TextureLoader().loadAsync(recurso(src)).then((tx) => { tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; pm.map = tx; pm.color.set('#dfe3f5'); pm.needsUpdate = true; }));
+      });
       for (const l of [-0.95, 0.95]) malla(caja(0.11, 0.36, 0.13, 0.03), mate('#e4574c'), g, l, -0.12, 0.02);
       this.polas.push(g);
     });
@@ -343,90 +352,6 @@ export class Tendedero implements Mundo {
       q.raiz.rotation.y = seguir(q.raiz.rotation.y, anda ? dir * 1.35 : -2.5, 6, dt);
       q.actualizar(dt, t);
     }
-  }
-}
-
-// ───────────────────────── Encuesta: columnas que crecen ─────────────────────────
-
-export class Votacion implements Mundo {
-  raiz = new THREE.Group();
-  /** Votos de cada pregunta, por su id. */
-  conteos: Record<string, number[]> = {};
-  private torres = ENCUESTAS.map((e) => new Torres(e));
-  private esc = ENCUESTAS.map(() => 0);
-
-  constructor() {
-    const n = Math.max(...ENCUESTAS.map((e) => e.opciones.length)), paso = n > 3 ? 3.1 : 3.9;
-    const suelo = isla(5, 30, { pasto: '#7f9ad0', pasto2: '#5a76b4', tierra: '#4c5590', loma: 0.3 });
-    suelo.scale.x = (paso * n) / 9; this.raiz.add(suelo, ...this.torres.map((k) => k.raiz));
-  }
-
-  /** Tomas en pares: la 2k abre la pregunta k y la 2k+1 muestra el resultado. */
-  actualizar(dt: number, t: number, escena: string, m: number) {
-    const cual = escena === 'encuesta' ? Math.min(ENCUESTAS.length - 1, Math.floor(m / 2)) : escena === 'final' ? ENCUESTAS.length - 1 : 0;
-    this.torres.forEach((k, i) => {
-      // La anterior se hunde antes de que suba la nueva
-      const otra = this.esc.some((x, j) => j !== i && x > 0.05);
-      this.esc[i] = i === cual ? (otra ? this.esc[i] : Math.min(1, this.esc[i] + dt * 1.6)) : Math.max(0, this.esc[i] - dt * 3);
-      k.raiz.visible = this.esc[i] > 0.01;
-      k.raiz.scale.setScalar(Math.max(0.001, i === cual ? rebote(this.esc[i]) : suave(this.esc[i])));
-      k.conteo = this.conteos[ENCUESTAS[i].id] ?? k.conteo;
-      if (k.raiz.visible) k.actualizar(dt, t, escena === 'encuesta' && m % 2 === 1);
-    });
-  }
-}
-
-/** Una pregunta: su letrero y una torre por opción. */
-class Torres {
-  raiz = new THREE.Group();
-  conteo: number[];
-  private cols: { g: THREE.Group; cuerpo: THREE.Mesh; arriba: THREE.Group; alto: number; gente: Persona[]; num: THREE.Mesh; n: number; brote: Brote }[] = [];
-
-  constructor(private e: Encuesta) {
-    const n = e.opciones.length, paso = n > 3 ? 3.1 : 3.9;
-    this.conteo = e.opciones.map(() => 0);
-    const letrero = grupo(this.raiz, 0, 7.75, -1.6);
-    malla(caja(8.6, 1.25, 0.16, 0.12), mate('#26306b'), letrero);
-    for (const l of [-1, 1]) malla(new THREE.CylinderGeometry(0.05, 0.07, 8, 10), mate('#26306b'), letrero, l * 4.05, -4.3, -0.1);
-    malla(new THREE.PlaneGeometry(8.2, 1.1), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, map: lienzo(1640, 220, (c, w, h) => { c.fillStyle = '#fff1d0'; escribir(c, e.pregunta, w / 2, h / 2 + 4, w * 0.95, 130); }) }), letrero, 0, 0, 0.1).castShadow = false;
-    e.opciones.forEach((op, i) => {
-      const x = (i - (n - 1) / 2) * paso, g = grupo(this.raiz, x, 0.2, 0.2);
-      const c = ['#3f8f9c', '#f0705c', '#f2b04c', '#8a6bbd'][i % 4];
-      const geo = caja(1.9, 1, 1.7, 0.16); geo.translate(0, 0.5, 0);
-      const cuerpo = malla(geo, mate(c), g);
-      const arriba = grupo(g);
-      malla(caja(2.15, 0.2, 1.95, 0.09), mate('#fff1d6'), arriba, 0, 0.08, 0);
-      const cartel = malla(new THREE.PlaneGeometry(1.8, 0.62), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, map: lienzo(900, 310, (k, w, h) => { k.fillStyle = '#fff8e8'; escribir(k, op, w / 2, h / 2, w * 0.92, 150, 2); }) }), arriba, 0, -0.4, 0.88);
-      cartel.castShadow = false;
-      const num = malla(new THREE.PlaneGeometry(1.1, 0.85), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false }), g, 0, 0.45, 1.13); num.castShadow = false;
-      malla(caja(1.1, 0.8, 0.2, 0.1), mate('#1f2656'), g, 0, 0.42, 1.0);
-      const gente: Persona[] = [], fig = e.figuras[i];
-      if (fig !== 'ella') gente.push(new Persona(PAREJA.el));
-      if (fig !== 'el') gente.push(new Persona(PAREJA.ella));
-      gente.forEach((p, k) => { p.raiz.position.set(gente.length > 1 ? (k ? 0.42 : -0.42) : 0, 0.18, 0); arriba.add(p.raiz); });
-      const brote = new Brote(14); arriba.add(brote.raiz); brote.raiz.position.y = 1.9;
-      this.cols.push({ g, cuerpo, arriba, alto: 1, gente, num, n: -1, brote });
-    });
-  }
-
-  actualizar(dt: number, t: number, cerrada: boolean) {
-    const max = Math.max(1, ...this.conteo), gana = this.e.correcta;
-    const lider = Math.max(...this.conteo);
-    this.cols.forEach((c, i) => {
-      const v = this.conteo[i] ?? 0, k = cerrada ? 1 : 0.7;
-      c.alto = seguir(c.alto, 1.95 + (v / Math.max(max, 3)) * 2.6 * k, 3, dt);
-      c.cuerpo.scale.y = c.alto; c.arriba.position.y = c.alto;
-      const premiada = cerrada && (gana === null ? v === lider && lider > 0 : i === gana);
-      for (const p of c.gente) { p.pose = premiada ? 'celebrar' : cerrada ? 'mirar' : 'quieto'; p.actualizar(dt, t + i); }
-      c.brote.activo = seguir(c.brote.activo, premiada ? 1 : 0, 2, dt); c.brote.actualizar(t + i);
-      if (v !== c.n) {
-        c.n = v;
-        const mt = c.num.material as THREE.MeshBasicMaterial; mt.map?.dispose();
-        mt.map = lienzo(256, 200, (q, w, h) => { q.fillStyle = '#ffe2a0'; escribir(q, String(v), w / 2, h / 2 + 6, w * 0.8, 160); }); mt.needsUpdate = true;
-        c.num.scale.setScalar(1.35);
-      }
-      c.num.scale.setScalar(seguir(c.num.scale.x, 1, 7, dt));
-    });
   }
 }
 
@@ -474,7 +399,13 @@ export class Final implements Mundo {
     this.trazo.castShadow = false;
     this.fin = malla(new THREE.PlaneGeometry(5.2, 1.7), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, fog: false, map: lienzo(1024, 335, (c, w, h) => { c.fillStyle = '#fff1d0'; escribir(c, 'Continuará', w / 2, h / 2, w * 0.95, 190); }) }), this.raiz, 0, 12.35, -7);
     this.fin.castShadow = false;
+    // La copa de la revancha que todavía no juegan
+    const oro = mate('#ffd166', { roughness: 0.3, metalness: 0.55, emissive: '#7a5a10', emissiveIntensity: 0.35 });
+    malla(new THREE.CylinderGeometry(0.34, 0.16, 0.46, 24), oro, this.copa, 0, 0.5, 0); malla(new THREE.CylinderGeometry(0.06, 0.06, 0.24, 12), oro, this.copa, 0, 0.16, 0); malla(caja(0.44, 0.14, 0.44, 0.05), oro, this.copa);
+    for (const l of [-1, 1]) malla(new THREE.TorusGeometry(0.14, 0.035, 10, 24), oro, this.copa, l * 0.33, 0.55, 0);
+    this.raiz.add(this.copa);
   }
+  private copa = new THREE.Group();
 
   ponerDeseos(lista: Deseo[]) {
     const vivos = new Set(lista.map((d) => d.id));
@@ -495,7 +426,11 @@ export class Final implements Mundo {
     this.reloj = t;
     const en = escena === 'final';
     this.subida = seguir(this.subida, en && m >= 1 ? 1 : 0, 0.5, dt);
-    this.el.pose = this.ella.pose = 'sentado';
+    const post = en && m >= 5; this.el.pose = this.ella.pose = 'sentado';
+    // Después de los créditos aparece la copa y los dos la miran, y luego se miran
+    const mirando = post && tm < 4.5;
+    this.el.giroCabeza = post ? (mirando ? 0.3 : 0.85) : 0.35; this.ella.giroCabeza = post ? (mirando ? -0.3 : -0.85) : -0.35;
+    this.copa.visible = post; this.copa.position.set(0, 2.25 + rebote(tramo(tm, 1.2, 0.9)) * 0.45 + Math.sin(t * 2) * 0.03, 0.9); this.copa.scale.setScalar(Math.max(0.001, rebote(tramo(tm, 1.2, 0.9)) * 0.75)); this.copa.rotation.y = t * 0.8;
     this.el.actualizar(dt, t); this.ella.actualizar(dt, t + 0.7);
 
     // Los deseos hacen fila en arco; al avanzar, suben
@@ -526,7 +461,7 @@ export class Final implements Mundo {
     });
     const g = this.trazo.geometry, total = g.index!.count;
     g.setDrawRange(0, Math.floor((total * Math.min(1, this.encendido * 1.01)) / 30) * 30); this.trazo.visible = this.encendido > 0.01;
-    const cie = en && m >= 3;
+    const cie = en && m >= 3 && m < 5;
     (this.fin.material as THREE.MeshBasicMaterial).opacity = cie ? suave(tramo(tm, 1.4, 1.4)) : 0;
     this.fin.visible = cie;
   }

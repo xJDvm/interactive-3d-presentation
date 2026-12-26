@@ -16,6 +16,14 @@ Todos los efectos están en `src/compartido/efectos.ts`. Se generan al momento, 
 
 En la computadora suena lo mismo, más bajo y con un límite de repeticiones. Mientras la Luna habla, todos los efectos bajan de volumen.
 
+## Música y suspenso
+
+La computadora compone la banda sonora mientras suena (`src/presentacion/banda.ts`): 14 temas, sin archivos ni canciones con derechos. Una misma melodía vuelve distinta en casi todas las escenas.
+
+- `temaDe` dice qué suena en cada momento y `golpeDe` qué efecto lo abre: redoble antes de la respuesta, disco rayado, impacto, trombón cuando la sala falla.
+- Cuando habla la Luna, la música baja a menos de un tercio y vuelve al terminar la frase.
+- La tecla **M** quita la música y deja los efectos.
+
 ## Permisos
 
 Después del nombre, un solo botón prepara el teléfono (`src/telefono/preparar.ts`):

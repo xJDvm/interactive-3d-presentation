@@ -1,15 +1,19 @@
 import './estilos.css';
 import type { Continuo } from '../compartido/efectos';
 import { Conexion } from '../compartido/conexion';
-import { COLORES, MAX_DESEO, MAX_NOMBRE, RE_SALA, REACCIONES, type Persona, type Reaccion, type Vista } from '../compartido/protocolo';
+import { BORRADOR, COLORES, PINTURAS, MAX_DESEO, MAX_NOMBRE, RE_SALA, type Marcador, type Persona, type Reaccion, type Vista } from '../compartido/protocolo';
 import { borrarTrazo, cuadro, fotoCuadrada, limpiarCuadro, PINCEL, pintarNiebla, totalCuadros, type Mural } from '../compartido/mural';
 import { SonidoBorrado } from './borrado';
 import { alSacudir, contexto, fx, vistaPermisos } from './preparar';
-import { avion, encuentro, focos, fogata, ICONO, luciernaga, mano, pie, puentecito, taller } from './dibujos';
+import { anillos, avion, chispa, encuentro, focos, fogata, luciernaga, mano, palaYpelota, pesa, pie, puentecito, subida, taller } from './dibujos';
+import { guardarFoto } from '../compartido/recursos';
+import { ICONO } from '../compartido/iconos';
+import { estrellas, reflejos } from './juegos';
+import { Hoja } from './lienzo';
 
 const app = document.getElementById('app')!;
 const sala = (new URLSearchParams(location.search).get('s') ?? '').toUpperCase();
-const NOMBRE_R: Record<Reaccion, string> = { corazon: 'Mandar un corazón', estrella: 'Mandar una estrella', risa: 'Mandar una risa' };
+const NOMBRE_R: Record<Reaccion, string> = { corazon: 'Mandar un corazón', estrella: 'Mandar una estrella', risa: 'Mandar una risa', aplauso: 'Aplaudir', pelota: 'Lanzar una pelota', balon: 'Patear el balón', bola: 'Lanzar una bola de pool', pesa: 'Lanzar una pesa', nota: 'Mandar música', gato: 'Mandar un gato', tomate: 'Lanzar un tomate', helado: 'Mandar un helado', roto: 'Mandar un corazón roto' };
 
 // ───────── Quién soy (se recuerda al recargar) ─────────
 const guardado = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -18,7 +22,7 @@ const id = guardado('id') ?? [...crypto.getRandomValues(new Uint8Array(12))].map
 guardar('id', id);
 let nombre = guardado('nombre') ?? '', color = Number(guardado('color') ?? Math.floor(Math.random() * COLORES.length));
 
-let vista: Vista = { tipo: 'sala' }, gente: Persona[] = [], puente = 0, conteo: number[] = [], miVoto: number | undefined, miDeseo = '', dentro = false, calma = false, reloj = 0;
+let vista: Vista = { tipo: 'sala' }, gente: Persona[] = [], puente = 0, fuerza = 1, marcador: Marcador | undefined, conteo: number[] = [], miVoto: number | undefined, miDeseo = '', dentro = false, calma = false, reloj = 0, pintura = 0;
 let red: Conexion | undefined, limpiar: (() => void) | undefined;
 
 // ───────── Escenografía de fondo ─────────
@@ -62,13 +66,15 @@ function conectar() {
     switch (m.t) {
       case 'gente': gente = m.gente; refrescar(); break;
       case 'vista': {
+        // Si no se pudo, la foto se pide cuando toque
+        for (const f of m.vista.precarga ?? []) if (!listas.has(f)) listas.set(f, guardarFoto(f).then(() => fotoCuadrada(f, 0, LADO)).catch(() => { listas.delete(f); return null; }));
         const cambia = JSON.stringify(vista) !== JSON.stringify(m.vista);
         const sigue = vista.tipo === 'encuesta' && m.vista.tipo === 'encuesta' && vista.id === m.vista.id;
         if (vista.tipo === 'encuesta' && !sigue) { conteo = []; miVoto = undefined; }
         vista = m.vista;
         if (vista.tipo !== 'luces' && vista.tipo !== 'fin') encendida = false;
         else if (encendida) red?.enviar({ t: 'luz' });
-        if (cambia) { pintar(); if (!calma) vibrar(30); }
+        if (cambia) { clearTimeout(pintura); pintar(); if (!calma) vibrar(30); }
         break;
       }
       case 'calma': {
@@ -80,12 +86,13 @@ function conectar() {
         fx?.atenuar(calma ? 0.25 : 1);
         if (!calma) { vibrar(40); if (vista.tipo !== 'sala') fx?.despertar(); }
         // El cambio de escena llega justo después: así no se pinta la anterior por un instante
-        setTimeout(pintar, 60);
+        clearTimeout(pintura); if (calma) pintar(); else pintura = window.setTimeout(pintar, 40);
         break;
       }
       case 'mural': mural = m.mural; if (!calma && vista.tipo === 'recuerdo') refrescar(); break;
       case 'borrar': { const i = mural?.quien[m.id]; if (i !== undefined && vista.tipo === 'recuerdo') alTrazo?.(i, m.pts); break; }
-      case 'puente': puente = m.progreso; refrescar(); break;
+      case 'puente': puente = m.progreso; fuerza = m.fuerza ?? 1; refrescar(); break;
+      case 'marcador': marcador = m.marcador; refrescar(); break;
       case 'votos': conteo = m.conteo; miVoto = m.tuyo; refrescar(); break;
       case 'mi-deseo': if (miDeseo !== m.texto) { miDeseo = m.texto; if (vista.tipo === 'deseo' && !document.querySelector('.linterna.arriba')) pintar(); } break;
       case 'reiniciada': miDeseo = ''; miVoto = undefined; conteo = []; puente = 0; pintar(); break;
@@ -100,14 +107,25 @@ function pintar() {
   refrescar = () => {};
   if (calma && vista.tipo !== 'sala') { if (!app.querySelector('.tenue')) pCalma(); return; }
   const v = vista;
-  ({ sala: pSala, mira: () => pMira(v as any), puente: pPuente, pasos: pPasos, recuerdo: () => pRecuerdo(v as any), aviones: pAviones, globo: () => pGlobo(v as any), encuesta: () => pEncuesta(v as any), deseo: pDeseo, luces: pLuces, fin: pFin } as Record<Vista['tipo'], () => void>)[v.tipo]?.();
+  ({ sala: pSala, mira: () => pMira(v as any), dibujo: () => pDibujo(v as any), estrellas: () => pEstrellas(v as any), reflejos: pReflejos, retrato: () => pRetrato(v as any), galeria: () => pGaleria(v as any), tabla: () => pTabla(v as any), puente: () => pPuente(v as any), pasos: pPasos, recuerdo: () => pRecuerdo(v as any), aviones: pAviones, toques: () => pToques(v as any), globo: () => pGlobo(v as any), encuesta: () => pEncuesta(v as any), deseo: pDeseo, luces: pLuces, fin: pFin } as Record<Vista['tipo'], () => void>)[v.tipo]?.();
 }
 
-/** Hace que la luciérnaga siga al dedo, aquí y en la pantalla grande. Un toque sin arrastrar la hace brincar. */
-function movible(b: HTMLElement) {
+/** Una chispa del color de cada quien que se queda un momento donde pasó la luciérnaga. */
+const CADA = 48;
+function chispear(x: number, y: number, c?: string) {
+  const e = document.createElement('i'), s = 10 + Math.random() * 20; e.className = 'polvo'; e.style.cssText = `left:${x + (Math.random() - 0.5) * 34}px;top:${y + (Math.random() - 0.5) * 34}px;width:${s}px;height:${s}px`; if (c) e.style.setProperty('--mio', c);
+  document.body.append(e); setTimeout(() => e.remove(), 1100);
+}
+/**
+ * Hace que la luciérnaga siga al dedo, aquí y en la pantalla grande, dejando un rastro de luz. Un toque sin arrastrar la hace brincar.
+ * Con `fija` se queda donde la dejen; `alMover` avisa la posición, de -1 a 1.
+ */
+function movible(b: HTMLElement, { fija = false, alMover }: { fija?: boolean; alMover?: (x: number, y: number) => void } = {}) {
   b.classList.add('movible');
   let x0 = 0, y0 = 0, lleva = false, lejos = false, ultimo = 0, vuelta = 0, x = 0, y = 0, cuando = 0, zumbido: Continuo | undefined;
-  const mandar = (forzar = false) => { const t = performance.now(); if (forzar || t - ultimo > 110) { ultimo = t; red?.enviar({ t: 'mover', x: +(x / (innerWidth * 0.4)).toFixed(2), y: +(y / (innerHeight * 0.3)).toFixed(2) }); } };
+  let brasa = 0;
+  const poner = () => { b.style.transform = `translate(${x}px, ${y}px) rotate(${Math.max(-14, Math.min(14, x / 12))}deg)`; alMover?.(x / (innerWidth * 0.4), y / (innerHeight * 0.3)); };
+  const mandar = (forzar = false) => { const t = performance.now(); if (forzar || t - ultimo > CADA) { ultimo = t; red?.enviar({ t: 'mover', x: +(x / (innerWidth * 0.4)).toFixed(2), y: +(y / (innerHeight * 0.3)).toFixed(2) }); } };
   const brincar = () => { b.classList.remove('brinca'); void b.offsetWidth; b.classList.add('brinca'); fx?.brincar(color); red?.enviar({ t: 'toque', n: 1 }); };
   b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); clearTimeout(vuelta); x0 = e.clientX - x; y0 = e.clientY - y; lleva = true; lejos = false; b.classList.add('lleva'); });
   b.addEventListener('pointermove', (e) => {
@@ -117,17 +135,20 @@ function movible(b: HTMLElement) {
     if (!lejos) return;
     zumbido ??= fx?.volar(color); zumbido?.mover(-ny / (innerHeight * 0.3), Math.hypot(nx - x, ny - y) / Math.max(4, e.timeStamp - cuando)); cuando = e.timeStamp;
     x = Math.max(-innerWidth * 0.4, Math.min(innerWidth * 0.4, nx)); y = Math.max(-innerHeight * 0.3, Math.min(innerHeight * 0.3, ny));
-    b.style.transform = `translate(${x}px, ${y}px) rotate(${Math.max(-14, Math.min(14, x / 12))}deg)`; mandar();
+    poner(); mandar();
+    if (e.timeStamp - brasa > 28) { brasa = e.timeStamp; const r = b.getBoundingClientRect(); chispear(r.left + r.width / 2, r.top + r.height * 0.6); }
   });
   const soltar = () => {
     if (!lleva) return; lleva = false; b.classList.remove('lleva'); zumbido?.soltar(); zumbido = undefined;
     if (!lejos) return brincar();
-    mandar(true); vuelta = window.setTimeout(() => { x = y = 0; b.style.transform = ''; }, 3500);
+    mandar(true); if (!fija) vuelta = window.setTimeout(() => { x = y = 0; b.style.transform = ''; }, 3500);
   };
   b.addEventListener('pointerup', soltar); b.addEventListener('pointercancel', soltar);
   b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); brincar(); } });
   const dejar = alSacudir(() => { if (!lleva) { vibrar(20); brincar(); } });
-  return () => { dejar(); zumbido?.soltar(); };
+  /** Vuela sola hasta un punto (de -1 a 1). */
+  const ir = (a: number, c: number) => { x = a * innerWidth * 0.4; y = c * innerHeight * 0.3; poner(); mandar(true); };
+  return Object.assign(() => { dejar(); clearTimeout(vuelta); zumbido?.soltar(); }, { ir });
 }
 
 /** Mientras la Luna habla: casi a oscuras, para que los ojos vayan a la pantalla grande. */
@@ -137,20 +158,27 @@ function pCalma() {
   mostrar(v, 'calma'); limpiar = dejar;
 }
 
+/** El primer toque sale enseguida; si siguen muy rápido, se juntan de a poquitos para no saturar la red. */
+function alInstante(cada = 70) {
+  let pend = 0, reloj = 0;
+  const mandar = () => { reloj = 0; if (!pend) return; pend = red?.enviar({ t: 'toque', n: Math.min(10, pend) }) ? Math.max(0, pend - 10) : Math.min(10, pend); reloj = window.setTimeout(mandar, cada); };
+  return { sumar() { pend++; if (!reloj) mandar(); }, parar() { clearTimeout(reloj); reloj = -1; } };
+}
+
 /** Un pie y luego el otro: cada toque es un pasito de los dos. */
 function pPasos() {
   const v = h(`<div class="vista"><h1>¡Ayúdalos a caminar!</h1><div class="centro"><div class="pies"><button aria-label="Pie izquierdo">${pie(true)}</button><button aria-label="Pie derecho">${pie(false)}</button></div></div><div class="puentecito"></div></div>`);
   const bs = [...v.querySelectorAll<HTMLElement>('.pies button')];
-  let turno = 0, pend = 0, llegaron = false;
+  let turno = 0, llegaron = false;
   const marcar = () => bs.forEach((b, i) => b.classList.toggle('toca', i === turno && puente < 1)); marcar();
-  const pisar = (i: number) => { if (puente >= 1 || i !== turno) return; turno = 1 - turno; pend++; vibrar(14); fx?.paso(i === 0); marcar(); };
+  const pisar = (i: number) => { if (puente >= 1 || i !== turno) return; turno = 1 - turno; envio.sumar(); vibrar(14); fx?.paso(i === 0); marcar(); };
   bs.forEach((b, i) => {
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); pisar(i); });
     b.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); pisar(i); } });
   });
-  const envio = setInterval(() => { if (pend && red?.enviar({ t: 'toque', n: Math.min(10, pend) })) pend = 0; }, 250);
+  const envio = alInstante();
   mostrar(v, 'tarde');
-  limpiar = () => clearInterval(envio);
+  limpiar = envio.parar;
   refrescar = () => { v.querySelector('.puentecito')!.innerHTML = encuentro(puente); if (puente >= 1 && !llegaron) { llegaron = true; texto(v.querySelector('h1'), '¡Llegaron! Mira la pantalla'); marcar(); fx?.logro(); } };
   refrescar();
 }
@@ -172,32 +200,62 @@ function pSala() {
 }
 
 /** Cada toque clava un poco; al hundirse el clavo, la tabla sale volando hacia la pantalla grande. */
-function pPuente() {
-  const v = h(`<div class="vista"><h1>¡Clava tablas!</h1><button class="centro martillar" aria-label="Martillar">${taller}</button><div class="puentecito"></div></div>`);
+function pPuente(o: Extract<Vista, { tipo: 'puente' }>) {
+  const v = h(`<div class="vista"><h1>¡Clava tablas!</h1>${o.juego ? '<p class="cuenta"></p>' : ''}<button class="centro martillar" aria-label="Martillar">${taller}</button><div class="puentecito"></div></div>`);
   const btn = v.querySelector<HTMLElement>('.martillar')!, mar = v.querySelector('#martillo')!, cl = v.querySelector<SVGGElement>('#clavo')!, tab = v.querySelector('#tabla')!;
-  let hundido = 0, pend = 0, volando = false;
+  let hundido = 0, volando = false, mias = 0, resta = o.juego ?? 0;
+  const acabo = () => (o.juego ? resta <= 0 : puente >= 1);
   const GOLPES = 5;
   const pegar = () => {
-    if (puente >= 1) return;
-    pend++; vibrar(12); fx?.martillo(hundido / GOLPES);
+    if (acabo()) return;
+    envio.sumar(); vibrar(12); fx?.martillo(hundido / GOLPES);
     mar.classList.add('pega'); setTimeout(() => mar.classList.remove('pega'), 70);
     if (volando) return;
     cl.setAttribute('transform', `translate(0 ${(++hundido / GOLPES) * 62})`);
     if (hundido >= GOLPES) {
-      volando = true; vibrar([20, 30, 40]); fx?.tabla(); tab.classList.add('vuela');
+      volando = true; mias++; contar(); vibrar([20, 30, 40]); fx?.tabla(); tab.classList.add('vuela');
       setTimeout(() => { hundido = 0; volando = false; cl.setAttribute('transform', ''); tab.classList.remove('vuela'); }, 480);
     }
   };
   btn.addEventListener('pointerdown', (e) => { e.preventDefault(); pegar(); });
   btn.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); pegar(); } });
-  const envio = setInterval(() => { if (pend && red?.enviar({ t: 'toque', n: Math.min(10, pend) })) pend = 0; }, 250);
-  mostrar(v, 'tarde');
-  limpiar = () => clearInterval(envio);
+  const envio = alInstante();
+  const contar = () => texto(v.querySelector('.cuenta'), resta > 0 ? `${mias} ${mias === 1 ? 'tabla' : 'tablas'}. Quedan ${Math.ceil(resta)} segundos` : '');
+  const reloj = o.juego ? setInterval(() => { resta -= 0.25; contar(); if (resta <= 0) { clearInterval(reloj); vibrar([80, 60, 120]); fx?.silbato(true); texto(v.querySelector('h1'), `¡Tiempo! Clavaste ${mias} ${mias === 1 ? 'tabla' : 'tablas'}`); } }, 250) : 0;
+  contar(); mostrar(v, 'tarde');
+  limpiar = () => { envio.parar(); clearInterval(reloj); };
   let ultimo = -1;
-  refrescar = () => {
+  if (!o.juego) refrescar = () => {
     if (puente === ultimo) return; ultimo = puente;
     v.querySelector('.puentecito')!.innerHTML = puentecito(puente);
     if (puente >= 1) { texto(v.querySelector('h1'), '¡Lo logramos! Mira la pantalla'); vibrar([40, 60, 80]); fx?.logro(); }
+  };
+  refrescar();
+}
+
+/** Un botón grande para tocar muchas veces: devolver la pelota, subir la pesa o mandar buenos deseos. */
+function pToques(o: Extract<Vista, { tipo: 'toques' }>) {
+  const c = COLORES[color], dibujo = o.motivo === 'pelota' ? palaYpelota(c) : o.motivo === 'pesa' ? pesa(c) : chispa(c);
+  const v = h(`<div class="vista"><h1></h1><button class="centro martillar ${o.motivo}" aria-label="Tocar">${dibujo}</button><div class="puentecito"></div></div>`), b = v.querySelector<HTMLElement>('.martillar')!;
+  let cuantos = 0, lado = 1;
+  const dar = () => {
+    cuantos++; envio.sumar(); vibrar(12); lado = -lado; b.style.setProperty('--lado', String(lado));
+    if (o.motivo === 'pelota') fx?.raqueta(); else if (o.motivo === 'pesa') fx?.pesa(); else fx?.deseo(color + (cuantos % 3));
+    b.classList.remove('da'); void b.offsetWidth; b.classList.add('da');
+    if (o.motivo === 'anillos') { const d = h(`<div class="vuelo">${ICONO.corazon}</div>`), q = b.getBoundingClientRect(); d.style.cssText = `left:${q.left + q.width / 2 - 37}px;top:${q.top + q.height / 2 - 37}px;--dx:${(Math.random() - 0.5) * 160}px;--g:${(Math.random() - 0.5) * 70}deg`; document.body.append(d); setTimeout(() => d.remove(), 1050); }
+  };
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); dar(); });
+  b.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); dar(); } });
+  const envio = alInstante();
+  mostrar(v, o.motivo === 'pelota' ? 'tarde' : 'noche');
+  limpiar = envio.parar;
+  let ultimo = -1;
+  refrescar = () => {
+    v.classList.toggle('frio', fuerza === 0 && puente < 1);
+    texto(v.querySelector('h1'), puente >= 1 ? o.logro : fuerza === 0 ? '¡Se congela! ¡Más rápido!' : o.titulo);
+    if (puente === ultimo) return; const antes = ultimo; ultimo = puente;
+    v.querySelector('.puentecito')!.innerHTML = o.motivo === 'anillos' ? anillos(puente) : focos(puente);
+    if (puente >= 1 && antes >= 0) { vibrar([40, 60, 80]); fx?.logro(); }
   };
   refrescar();
 }
@@ -221,31 +279,39 @@ function pAviones() {
   mostrar(v, 'noche');
   let ultimo = -1;
   refrescar = () => {
+    texto(v.querySelector('h1'), puente >= 1 ? '¡Todas encendidas!' : fuerza === 0 ? '¡Se congela! ¡Lancen más!' : 'Lanza tu avioncito'); v.classList.toggle('frio', fuerza === 0 && puente < 1);
     if (puente === ultimo) return; ultimo = puente;
     v.querySelector('.puentecito')!.innerHTML = focos(puente);
-    texto(v.querySelector('h1'), puente >= 1 ? '¡Todas encendidas!' : 'Lanza tu avioncito');
   };
   refrescar();
 }
 
-/** Mientras el dedo está en la llama, el globo sube en la pantalla grande. */
-function pGlobo(o: Extract<Vista, { tipo: 'globo' }>) {
-  const v = h(`<div class="vista"><h1>Mantén el dedo en la llama</h1><button class="centro fogata" aria-label="Avivar la llama del globo">${fogata}</button><p class="pie"></p></div>`);
-  texto(v.querySelector('.pie'), o.titulo);
+/** Mientras los dedos estén en la llama, el globo sube hacia su estrella; al soltar, baja. */
+function pGlobo(_o: Extract<Vista, { tipo: 'globo' }>) {
+  const v = h(`<div class="vista"><h1></h1><div class="centro globo"><div class="subida"></div><button class="fogata" aria-label="Avivar la llama del globo">${fogata}</button></div><p class="pie"></p></div>`);
   const b = v.querySelector<HTMLElement>('.fogata')!;
-  let prendida = false, calor = 0;
-  const poner = (si: boolean) => { if (prendida === si) return; prendida = si; b.classList.toggle('viva', si); if (si) vibrar(20); };
+  let prendida = false, calor = 0, llego = false, ultimo = -1;
+  const poner = (si: boolean) => { if (prendida === si) return; prendida = si; b.classList.toggle('viva', si); if (si) { vibrar(20); if (performance.now() - ultimoCalor > 120) { clearInterval(envio); calentar(); envio = window.setInterval(calentar, 250); } } refrescar(); };
   b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); poner(true); });
   for (const f of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) b.addEventListener(f, () => poner(false));
   b.addEventListener('contextmenu', (e) => e.preventDefault());
   b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); poner(true); } });
   b.addEventListener('keyup', () => poner(false));
-  const envio = setInterval(() => {
-    calor = Math.max(0, Math.min(1, calor + (prendida ? 0.12 : -0.1))); b.style.setProperty('--calor', calor.toFixed(2));
-    if (prendida) { red?.enviar({ t: 'toque', n: 2 }); fx?.llama(calor); }
-  }, 250);
+  let ultimoCalor = 0;
+  const calentar = () => {
+    ultimoCalor = performance.now(); calor = Math.max(0, Math.min(1, calor + (prendida ? 0.12 : -0.1))); b.style.setProperty('--calor', calor.toFixed(2));
+    if (prendida) { if (!llego) red?.enviar({ t: 'toque', n: 2 }); fx?.llama(calor); }
+  };
+  let envio = window.setInterval(calentar, 250);
   mostrar(v, 'tarde');
   limpiar = () => clearInterval(envio);
+  refrescar = () => {
+    if (puente >= 1 && !llego) { llego = true; vibrar([40, 60, 80]); fx?.logro(); }
+    if (puente !== ultimo) { ultimo = puente; v.querySelector('.subida')!.innerHTML = subida(puente); }
+    texto(v.querySelector('h1'), llego ? '¡Llegaron a la estrella!' : prendida ? '¡Sube! No lo sueltes' : 'Deja el dedo aquí para subir el globo');
+    texto(v.querySelector('.pie'), llego ? 'Mira la pantalla' : 'Con todos los dedos puestos llega a la estrella. Si sueltan, baja.');
+  };
+  refrescar();
 }
 
 function lanzar(r: Reaccion, desde: Element) {
@@ -254,16 +320,122 @@ function lanzar(r: Reaccion, desde: Element) {
   document.body.append(e); setTimeout(() => e.remove(), 1050);
   fx?.reaccion(r); vibrar(15); red?.enviar({ t: 'reaccion', r });
 }
+/** La luciérnaga vuela por la pantalla grande y desde donde esté lanza cosas distintas en cada escena. */
 function pMira(o: Extract<Vista, { tipo: 'mira' }>) {
-  const v = h(`<div class="vista"><h1></h1><div class="centro"><button class="lanzar" aria-label="${NOMBRE_R.corazon}">${ICONO.corazon}</button></div><div class="fila">${REACCIONES.filter((r) => r !== 'corazon').map((r) => `<button data-r="${r}" aria-label="${NOMBRE_R[r]}">${ICONO[r]}</button>`).join('')}</div></div>`);
+  const v = h(`<div class="vista"><h1></h1><div class="centro"><button class="bicho" aria-label="Tu luciérnaga: arrástrala o tócala">${luciernaga(COLORES[color])}</button></div><div class="fila">${(o.cosas ?? ['corazon', 'estrella', 'risa']).map((r) => `<button data-r="${r}" aria-label="${NOMBRE_R[r]}">${ICONO[r]}</button>`).join('')}</div></div>`);
   texto(v.querySelector('h1'), o.titulo);
-  v.querySelector<HTMLElement>('.lanzar')!.onclick = (e) => lanzar('corazon', e.currentTarget as Element);
-  v.querySelectorAll<HTMLElement>('[data-r]').forEach((b) => { b.onclick = () => lanzar(b.dataset.r as Reaccion, b); });
-  mostrar(v, o.ambiente);
+  const b = v.querySelector<HTMLElement>('.bicho')!, dejar = movible(b);
+  v.querySelectorAll<HTMLElement>('[data-r]').forEach((x) => { x.onclick = () => lanzar(x.dataset.r as Reaccion, b); });
+  mostrar(v, o.ambiente); limpiar = dejar;
+}
+
+/** Hoja para dibujar: la luciérnaga va en la punta del trazo, dejando su estela, aquí y en la pantalla grande. */
+const NOMBRE_T = ['Naranja', 'Amarillo', 'Verde', 'Celeste', 'Azul', 'Rosado', 'Rojo', 'Lima', 'Blanco', 'Morado', 'Marrón', 'Negro'];
+let miGrosor = 1;
+function dibujar(titulo: string, ambiente: string, pie: string) {
+  const svg = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const v = h(`<div class="vista dibujar"><h1></h1><div class="centro"><div class="marco-hoja"><canvas class="hoja" aria-label="Hoja para dibujar con el dedo"></canvas><div class="pluma">${luciernaga(COLORES[color])}</div></div></div>
+<div class="tintas">${PINTURAS.map((c, i) => `<button style="--c:${c}" data-tinta="${i}" aria-label="${NOMBRE_T[i]}"></button>`).join('')}</div>
+<div class="utiles">${['fino', 'mediano', 'grueso'].map((n, i) => `<button data-grosor="${i}" aria-label="Lápiz ${n}"><i style="--t:${[7, 14, 26][i]}px"></i></button>`).join('')}<button data-tinta="${BORRADOR}" aria-label="Borrador">${svg('<path d="m8.5 19.5-5-5a1.6 1.6 0 0 1 0-2.2l8.3-8.3a1.6 1.6 0 0 1 2.2 0l5.5 5.5a1.6 1.6 0 0 1 0 2.2l-7.8 7.8ZM7.8 8l7.7 7.7M8.5 19.5H20"/>')}</button><button class="deshacer" aria-label="Deshacer el último trazo">${svg('<path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9"/>')}</button><button class="vaciar" aria-label="Borrar todo">${svg('<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.5 11v5M13.5 11v5"/>')}</button></div>
+<p class="gente"></p><button class="principal" disabled>Enviar</button></div>`);
+  texto(v.querySelector('h1'), titulo); texto(v.querySelector('.gente'), pie);
+  const hoja = new Hoja(v.querySelector('canvas')!), pluma = v.querySelector<HTMLElement>('.pluma')!; let ultimo = 0, zumbido: Continuo | undefined;
+  const elegir = () => {
+    v.querySelectorAll<HTMLElement>('[data-tinta]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.tinta! === hoja.tinta)));
+    v.querySelectorAll<HTMLElement>('[data-grosor]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.grosor! === hoja.grosor)));
+    v.style.setProperty('--tinta-actual', hoja.borrando ? '#fff6e4' : PINTURAS[hoja.tinta]);
+  };
+  // Se empieza con el color de su luciérnaga
+  hoja.tinta = color; hoja.grosor = miGrosor; elegir();
+  v.querySelectorAll<HTMLElement>('[data-tinta]').forEach((b) => { b.onclick = () => { hoja.tinta = +b.dataset.tinta!; elegir(); fx?.boton(); }; });
+  v.querySelectorAll<HTMLElement>('[data-grosor]').forEach((b) => { b.onclick = () => { hoja.grosor = miGrosor = +b.dataset.grosor!; elegir(); fx?.boton(); }; });
+  hoja.alTrazar = (x, y, fin) => {
+    pluma.style.left = `${x * 100}%`; pluma.style.top = `${y * 100}%`; const t = performance.now();
+    if (fin) { zumbido?.soltar(); zumbido = undefined; if (hoja.lleno()) texto(v.querySelector('.gente'), 'Se acabó la tinta. Deshaz un trazo para seguir'); }
+    else { zumbido ??= fx?.volar(color); zumbido?.mover(1 - y * 2, 0.5); const r = hoja.cv.getBoundingClientRect(); chispear(r.left + x * r.width, r.top + y * r.height, hoja.borrando ? '#fff6e4' : PINTURAS[hoja.tinta]); }
+    if (fin || t - ultimo > CADA) { ultimo = t; red?.enviar({ t: 'mover', x: +(x * 1.6 - 0.8).toFixed(2), y: +(y * 1.6 - 0.8).toFixed(2) }); }
+  };
+  v.querySelector<HTMLElement>('.deshacer')!.onclick = () => { hoja.deshacer(); fx?.boton(); };
+  v.querySelector<HTMLElement>('.vaciar')!.onclick = () => { hoja.vaciar(); fx?.boton(); };
+  mostrar(v, ambiente); limpiar = () => zumbido?.soltar();
+  return { v, hoja, b: v.querySelector<HTMLButtonElement>('.principal')! };
+}
+/** Al enviar, el dibujo sale volando a la pantalla grande. */
+function pDibujo(o: Extract<Vista, { tipo: 'dibujo' }>) {
+  const { v, hoja, b } = dibujar(o.titulo, o.ambiente, 'Dibuja con tu luciérnaga');
+  hoja.alCambiar = () => { b.disabled = !hoja.trazos.length; };
+  b.onclick = () => {
+    if (!hoja.trazos.length || !red?.enviar({ t: 'dibujo', trazos: hoja.trazos })) return;
+    vibrar([20, 40, 60]); fx?.linterna();
+    const c = hoja.cv, copia = h('<canvas class="hoja vuela"></canvas>') as HTMLCanvasElement, r = c.getBoundingClientRect(); copia.width = c.width; copia.height = c.height; copia.getContext('2d')!.drawImage(c, 0, 0); copia.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px`; document.body.append(copia); setTimeout(() => copia.remove(), 900);
+    hoja.vaciar(); texto(v.querySelector('.gente'), '¡Míralo en la pantalla grande! Puedes hacer otro');
+  };
+}
+
+// ───────── Las pruebas del Heraldo ─────────
+const entorno = () => ({ color: COLORES[color], tono: color, fx, vibrar, puntos: (n: number) => { red?.enviar({ t: 'puntos', n }); }, mover: (x: number, y: number) => { red?.enviar({ t: 'mover', x: +x.toFixed(2), y: +y.toFixed(2) }); } });
+
+function pEstrellas(o: Extract<Vista, { tipo: 'estrellas' }>) {
+  const v = h(`<div class="vista"><h1>Atrapa las doradas</h1><div class="centro cielo"></div><p class="gente">Lleva tu luciérnaga con el dedo. Las rojas restan 2</p></div>`);
+  mostrar(v, 'noche');
+  limpiar = estrellas(v.querySelector('.cielo')!, o.juego, entorno(), (n) => { fx?.silbato(true); vibrar([80, 60, 120]); texto(v.querySelector('h1'), `¡Tiempo! Atrapaste ${n}`); texto(v.querySelector('.gente'), 'Mira la pantalla grande'); });
+}
+function pReflejos() {
+  const v = h(`<div class="vista reflejo"><button class="todo"><h1></h1><p></p></button></div>`), b = v.querySelector<HTMLElement>('.todo')!;
+  const poner = (e: string, t: string, nota: string) => { v.dataset.e = e; texto(v.querySelector('h1'), t); texto(v.querySelector('p'), nota); };
+  mostrar(v, 'calma');
+  limpiar = reflejos(poner, b, entorno(), (n) => { fx?.logro(); poner('bien', `${n} puntos`, 'Mira la pantalla grande'); });
+}
+/** El retrato se va viendo en la pantalla grande mientras se dibuja; no hay que entregarlo. */
+function pRetrato(o: Extract<Vista, { tipo: 'retrato' }>) {
+  let resta = o.juego; const { v, hoja, b } = dibujar('Dibuja al Heraldo', 'noche', ''), callar = limpiar; b.remove();
+  let cambio = false; miElegido = ''; const mandar = () => { if (cambio && red?.enviar({ t: 'dibujo', trazos: hoja.trazos })) cambio = false; };
+  const pintar = () => texto(v.querySelector('.gente'), resta <= 0 ? '¡Tiempo! Ya está colgado en palacio' : `Una estrella con corona y bigote. Quedan ${Math.ceil(resta)} segundos`), traza = hoja.alTrazar!;
+  hoja.alTrazar = (x, y, fin) => { traza(x, y, fin); if (fin) mandar(); };
+  hoja.alCambiar = () => { cambio = true; };
+  const reloj = setInterval(() => {
+    resta -= 0.5; pintar(); if (resta % 1 === 0 || resta <= 0.5) mandar();
+    if (resta <= 0) { clearInterval(reloj); v.classList.add('cerrado'); fx?.silbato(true); }
+  }, 500);
+  pintar(); limpiar = () => { clearInterval(reloj); callar?.(); };
+}
+/** Por quién votó, para que siga marcado si la pantalla se vuelve a pintar. */
+let miElegido = '';
+function pGaleria(o: Extract<Vista, { tipo: 'galeria' }>) {
+  // Nadie vota por el suyo, salvo que esté a solas en la sala
+  const solo = () => gente.filter((p) => p.conectada).length <= 1, aSolas = solo(), autores = o.autores ?? [], hay = autores.filter((a) => aSolas || a.id !== id);
+  const v = h(`<div class="vista"><h1>${hay.length ? '¿Cuál es el mejor retrato?' : autores.length ? 'El tuyo es el único retrato' : 'Nadie dibujó al Heraldo'}</h1><div class="centro"><div class="opciones autores">${hay.map((a) => `<button style="--c:${COLORES[a.color]}" class="autor"><span></span></button>`).join('')}</div></div><p class="gente"></p></div>`);
+  const bs = [...v.querySelectorAll<HTMLButtonElement>('.autor')]; let cerrada = false;
+  const marcar = () => {
+    bs.forEach((b, i) => { b.classList.toggle('mia', hay[i].id === miElegido); b.disabled = cerrada; });
+    const n = hay.find((a) => a.id === miElegido), suyo = n?.id === id ? 'tu retrato' : n?.nombre;
+    texto(v.querySelector('.gente'), !hay.length ? 'Mira la pantalla grande' : cerrada ? (n ? `¡Listo! Votaste por ${suyo}` : 'Se acabó el tiempo para votar') : n ? `Tu voto es para ${suyo}. Puedes cambiarlo` : aSolas ? 'Solo estás tú: puedes votar por el tuyo' : 'Búscalos en la pantalla grande y toca un nombre');
+  };
+  bs.forEach((b, i) => { texto(b.querySelector('span'), hay[i].id === id ? `${hay[i].nombre} (el tuyo)` : hay[i].nombre); b.onclick = () => { if (!red?.enviar({ t: 'elige', quien: hay[i].id })) return; miElegido = hay[i].id; vibrar(20); fx?.votar(i % 4); marcar(); }; });
+  // El marcador dice cuándo se cierra la votación
+  refrescar = () => { if (solo() !== aSolas) { if (!solo() && miElegido === id) miElegido = ''; pintar(); return; } const ya = marcador?.fase === 'cerrado'; if (ya !== cerrada) { cerrada = ya; marcar(); } };
+  marcar(); mostrar(v, 'noche'); refrescar();
+}
+const PUESTO = ['', '1.er', '2.º', '3.er'];
+/** Cómo va cada quien. En el podio espera a que el Heraldo diga el nombre. */
+function pTabla(o: Extract<Vista, { tipo: 'tabla' }>) {
+  const v = h(`<div class="vista"><h1></h1><div class="centro"><ol class="puntos"></ol></div><p class="gente"></p></div>`); let dicho = '';
+  mostrar(v, 'noche');
+  refrescar = () => {
+    const f = marcador?.filas ?? [], yo = f.find((x) => x.id === id), lugar = yo ? f.filter((x) => x.puntos > yo.puntos).length + 1 : 0, misterio = o.final && marcador?.fase !== 'podio', gano = lugar === 1 && !!yo?.puntos;
+    const t = marcador?.fase === 'perdido' ? 'Se acabó el cuento' : misterio ? 'La corona es para…' : o.final ? (gano ? '¡La corona es tuya!' : lugar ? `Quedaste de ${PUESTO[lugar] ?? lugar + '.º'} lugar` : '¡Un aplauso!') : yo ? `Llevas ${yo.puntos} puntos` : 'Así van';
+    texto(v.querySelector('h1'), t);
+    if (t !== dicho) { dicho = t; if (o.final && !misterio && !calma) { if (gano) { fx?.logro(); vibrar([60, 60, 60, 60, 200]); } else fx?.acierto(); } }
+    texto(v.querySelector('.gente'), marcador?.fase === 'perdido' ? 'Prepárate: hay otra oportunidad' : '');
+    v.querySelector('.puntos')!.replaceChildren(...(misterio || marcador?.fase === 'perdido' ? [] : f.slice(0, 7).map((x) => { const p = gente.find((g) => g.id === x.id), li = h('<li><span></span><b></b></li>'); li.style.setProperty('--c', COLORES[p?.color ?? 0]); li.classList.toggle('yo', x.id === id); texto(li.querySelector('span'), p?.nombre ?? ''); texto(li.querySelector('b'), String(x.puntos)); return li; })));
+  };
+  refrescar();
 }
 
 // ───────── La foto que se limpia entre todos ─────────
 let mural: Mural | null = null;
+/** Fotos bajadas y dibujadas desde que se entra, para que aparezcan al momento. */
+const listas = new Map<string, Promise<HTMLCanvasElement | null>>();
 const LADO = 600, MW = 26;
 /** Estado de la foto en curso: sobrevive a los cambios de pantalla y guarda también lo que limpian los demás. */
 let foto: { numero: number; img: HTMLCanvasElement; niebla: HTMLCanvasElement; visto: Map<number, { m: Uint8Array; n: number }>; hechos: Set<number> } | null = null;
@@ -280,7 +452,7 @@ function prepararFoto(o: Extract<Vista, { tipo: 'recuerdo' }>) {
   }
   foto = { numero: o.numero, img, niebla, visto: new Map(), hechos: new Set() };
   const f = foto;
-  void fotoCuadrada(o.src, o.numero - 1, LADO).then((cv) => { f.img.getContext('2d')!.drawImage(cv, 0, 0); if (foto === f) refrescar(); });
+  void (listas.get(o.src) ?? Promise.resolve(null)).then((cv) => cv ?? fotoCuadrada(o.src, o.numero - 1, LADO)).then((cv) => { f.img.getContext('2d')!.drawImage(cv, 0, 0); if (foto === f) refrescar(); });
   return true;
 }
 /** Suma un trazo de cualquiera y devuelve qué parte de ese cuadrito va limpia. */
@@ -338,7 +510,7 @@ function pRecuerdo(o: Extract<Vista, { tipo: 'recuerdo' }>) {
     const fin = () => { if (!baja) return; baja = false; mandar(); };
     zona.addEventListener('pointerup', fin); zona.addEventListener('pointercancel', fin);
     alTrazo = (j, pts) => { sucio = true; const a = sumar(j, pts); if (j === i) { avance = a; borrarTrazo(cc, aqui, lado, pts); revisar(); } };
-    envio = window.setInterval(() => { if (pend.length > 2 || (pend.length === 2 && !quieto)) mandar(); if (sucio) { sucio = false; copiar(mini); } }, 110);
+    envio = window.setInterval(() => { if (pend.length > 2 || (pend.length === 2 && !quieto)) mandar(); if (sucio) { sucio = false; copiar(mini); } }, 60);
     return () => { pintarFoto(); copiar(mini); const f = totalCuadros(mural!.filas) - mural!.hechos.length; texto(v.querySelector('.abajo b'), f === 1 ? 'Falta 1 cuadrito' : `Faltan ${f} cuadritos`); };
   };
 
@@ -346,7 +518,7 @@ function pRecuerdo(o: Extract<Vista, { tipo: 'recuerdo' }>) {
     const v = h(`<div class="vista"><h1></h1><div class="centro"><div class="cuadro" style="${caja({ w: 1, h: 1 })}"><canvas width="${LADO}" height="${LADO}"></canvas></div></div><p class="gente"></p></div>`), cv = v.querySelector('canvas')!;
     let sucio = false;
     alTrazo = (j, pts) => { sumar(j, pts); sucio = true; };
-    envio = window.setInterval(() => { if (sucio) { sucio = false; copiar(cv); } }, 110);
+    envio = window.setInterval(() => { if (sucio) { sucio = false; copiar(cv); } }, 60);
     mostrar(v, 'ocaso');
     return () => {
       copiar(cv); const f = totalCuadros(mural!.filas) - mural!.hechos.length;
@@ -379,25 +551,33 @@ function pRecuerdo(o: Extract<Vista, { tipo: 'recuerdo' }>) {
   refrescar();
 }
 
+/** Se vota con la luciérnaga: el lado donde está es su respuesta. En el medio no cuenta. */
 function pEncuesta(o: Extract<Vista, { tipo: 'encuesta' }>) {
-  const v = h(`<div class="vista"><h1></h1><div class="centro"><div class="opciones">${o.opciones.map(() => '<button><i></i><span></span><b></b></button>').join('')}</div></div><p class="gente"></p></div>`);
+  const n = o.opciones.length, v = h(`<div class="vista votar${n === 2 ? ' dos-lados' : ''}"><div class="zonas">${o.opciones.map((_, i) => `<button class="zona" style="--c:${['#3f8f9c', '#d9604c', '#c98a2c', '#8a6bbd'][i % 4]}"><span></span><b></b></button>`).join('')}</div><h1></h1><div class="centro"><button class="bicho" aria-label="Tu luciérnaga: llévala a un lado">${luciernaga(COLORES[color])}</button></div><p class="gente"></p></div>`);
   texto(v.querySelector('h1'), o.pregunta);
-  const bs = [...v.querySelectorAll<HTMLButtonElement>('.opciones button')];
-  bs.forEach((b, i) => { texto(b.querySelector('span'), o.opciones[i]); b.disabled = !!o.cerrada; b.onclick = () => { miVoto = i; vibrar(20); fx?.votar(i); red?.enviar({ t: 'voto', encuesta: o.id, opcion: i }); refrescar(); }; });
-  mostrar(v, 'ocaso');
+  const zs = [...v.querySelectorAll<HTMLElement>('.zona')], lado = (x: number) => (n === 2 ? (x < -0.24 ? 0 : x > 0.24 ? 1 : -1) : Math.max(0, Math.min(n - 1, Math.floor(((x + 1) / 2) * n))));
+  let aqui = miVoto ?? -1, espera = 0, listo = false;
+  const votar = () => { clearTimeout(espera); espera = window.setTimeout(() => { if (o.cerrada || (miVoto ?? -1) === aqui) return; miVoto = aqui < 0 ? undefined : aqui; red?.enviar({ t: 'voto', encuesta: o.id, opcion: aqui }); refrescar(); }, 90); };
+  const b = v.querySelector<HTMLElement>('.bicho')!;
+  const vuelo = movible(b, { fija: true, alMover: (x) => { const k = lado(x); if (!listo || o.cerrada || k === aqui) return; aqui = k; if (k >= 0) { vibrar(25); fx?.votar(k); } votar(); refrescar(); } });
+  const centro = (i: number) => ((i + 0.5) / n) * 2 - 1;
+  zs.forEach((z, i) => { texto(z.querySelector('span'), o.opciones[i]); z.setAttribute('aria-label', `Ir al lado de ${o.opciones[i]}`); z.onclick = () => { if (!o.cerrada) vuelo.ir(centro(i) * 1.1, (Math.random() - 0.5) * 0.7); }; });
+  mostrar(v, 'ocaso'); limpiar = () => { vuelo(); if (espera) { clearTimeout(espera); if (!o.cerrada && (miVoto ?? -1) !== aqui && vista.tipo === 'encuesta' && vista.id === o.id && !vista.cerrada) red?.enviar({ t: 'voto', encuesta: o.id, opcion: aqui }); } };
+  if (miVoto !== undefined) vuelo.ir(centro(miVoto) * 1.1, 0); else if (!o.cerrada) vuelo.ir(0, 0);
+  // Con tres o más opciones no hay medio: no cuenta hasta que la mueva
+  listo = true;
+  let recuperado = miVoto !== undefined;
   refrescar = () => {
-    const tot = conteo.reduce((a, b) => a + b, 0), max = Math.max(0, ...conteo);
-    bs.forEach((b, i) => {
-      const n = conteo[i] ?? 0;
-      b.classList.toggle('mia', miVoto === i); b.setAttribute('aria-pressed', String(miVoto === i));
-      b.style.setProperty('--p', o.cerrada && tot ? `${(n / tot) * 100}%` : '0%');
-      b.classList.toggle('gana', !!o.cerrada && (o.correcta == null ? n === max && max > 0 : o.correcta === i));
-      texto(b.querySelector('b'), o.cerrada ? String(n) : '');
+    const tot = conteo.reduce((a, c) => a + c, 0), max = Math.max(0, ...conteo);
+    if (!recuperado && miVoto !== undefined && aqui < 0) { recuperado = true; aqui = miVoto; vuelo.ir(centro(miVoto) * 1.1, 0); }
+    zs.forEach((z, i) => {
+      z.classList.toggle('mia', aqui === i); z.classList.toggle('gana', !!o.cerrada && !o.espera && (o.correcta == null ? conteo[i] === max && max > 0 : o.correcta === i));
+      texto(z.querySelector('b'), o.cerrada && tot ? String(conteo[i] ?? 0) : '');
     });
-    texto(v.querySelector('.gente'), o.cerrada ? 'Votación cerrada' : miVoto === undefined ? 'Mira cómo crecen las torres' : 'Puedes cambiar tu voto hasta que cierre');
+    texto(v.querySelector('.gente'), o.espera ? 'El jurado delibera…' : o.cerrada ? 'Votación cerrada' : aqui < 0 ? 'Lleva tu luciérnaga al lado de tu respuesta' : `Estás del lado de ${o.opciones[aqui]}`);
   };
   refrescar();
-  if (o.cerrada && miVoto !== undefined) { if (bs[miVoto]?.classList.contains('gana')) fx?.acierto(); else fx?.casi(); }
+  if (o.cerrada && !o.espera && miVoto !== undefined) { if (zs[miVoto]?.classList.contains('gana')) fx?.acierto(); else fx?.casi(); }
 }
 
 /** Se escribe en la linterna y se suelta deslizándola: sale del teléfono y aparece en la pantalla grande. */
@@ -455,4 +635,8 @@ function brillar(dentro: string) {
 
 // ───────── Arranque ─────────
 if (!RE_SALA.test(sala)) mostrar(h(`<div class="vista"><div class="centro"><h1>Escanea el código QR de la pantalla grande para entrar</h1></div></div>`), 'manana');
-else entrada();
+else {
+  // Las letras primero, para que nada salte al aparecer; si la red anda mal, se entra igual
+  await Promise.race([Promise.all(['400 40px "Caprasimo"', '700 40px "Figtree Variable"'].map((f) => document.fonts.load(f, 'áñ¿Aa'))).catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
+  entrada();
+}

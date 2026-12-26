@@ -6,6 +6,7 @@ export class Conexion {
   private espera = 500;
   private cerrada = false;
   private pulso?: number;
+  private sinRespuesta = 0;
   conectada = false;
 
   constructor(
@@ -30,9 +31,15 @@ export class Conexion {
       if (s) ws.send(JSON.stringify(s));
       this.alCambiar(true);
       clearInterval(this.pulso);
-      this.pulso = window.setInterval(() => ws.readyState === WebSocket.OPEN && ws.send('ping'), 25000);
+      this.sinRespuesta = 0;
+      // Un Wi-Fi que se cuelga no avisa: si no contesta dos veces seguidas, se conecta de nuevo
+      this.pulso = window.setInterval(() => {
+        if (this.ws !== ws || ws.readyState !== WebSocket.OPEN) return;
+        if (this.sinRespuesta >= 2) { this.soltar(ws); return; }
+        this.sinRespuesta++; ws.send('ping');
+      }, 3000);
     };
-    ws.onmessage = (e) => { if (e.data !== 'pong') this.alRecibir(JSON.parse(e.data)); };
+    ws.onmessage = (e) => { if (this.ws !== ws) return; this.sinRespuesta = 0; if (e.data !== 'pong') this.alRecibir(JSON.parse(e.data)); };
     ws.onclose = () => {
       if (this.ws !== ws) return;
       clearInterval(this.pulso);
@@ -42,6 +49,12 @@ export class Conexion {
       setTimeout(() => this.abrir(), this.espera);
       this.espera = Math.min(this.espera * 1.7, 5000);
     };
+  }
+
+  /** Deja una conexión muerta sin esperar a que el sistema la dé por cerrada. */
+  private soltar(ws: WebSocket) {
+    this.ws = undefined; clearInterval(this.pulso); this.conectada = false; this.alCambiar(false);
+    ws.close(); this.abrir();
   }
 
   enviar(m: object): boolean {

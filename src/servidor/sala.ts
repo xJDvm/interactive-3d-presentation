@@ -1,12 +1,17 @@
 import { DurableObject } from 'cloudflare:workers';
-import type { DeAnfitrion, DeInvitado, DeServidor, Deseo, Persona, Vista, Mural } from '../compartido/protocolo';
-import { COLORES, MAX_DESEO, MAX_NOMBRE, REACCIONES } from '../compartido/protocolo';
+import type { DeAnfitrion, DeInvitado, DeServidor, Deseo, Marcador, Persona, Vista, Mural } from '../compartido/protocolo';
+import { COLORES, MAX_DESEO, BORRADOR, HOJA, MAX_DIBUJO, MAX_NOMBRE, MAX_TRAZOS, REACCIONES } from '../compartido/protocolo';
 import type { Env } from './index';
 
 type Adjunto = { rol: 'nuevo' } | { rol: 'anfitrion' } | { rol: 'invitado'; id: string };
 type Ficha = Omit<Persona, 'conectada'>;
 
 const MAX_GENTE = 60;
+/**
+ * Lo que se ve en vivo se reparte primero y se guarda después. Sin esto, cada mensaje espera a que el
+ * disco confirme. Si se perdiera algo, el siguiente mensaje de la computadora lo corrige.
+ */
+const YA = { allowUnconfirmed: true };
 const VIDA_MS = 48 * 3600 * 1000;
 
 /** Una sala = una función. Guarda qué se está mostrando para que quien entre tarde lo vea al momento. */
@@ -26,7 +31,7 @@ export class Sala extends DurableObject<Env> {
   async alarm() { await this.ctx.storage.deleteAll(); }
 
   async webSocketMessage(ws: WebSocket, crudo: string | ArrayBuffer) {
-    if (typeof crudo !== 'string' || crudo.length > 4096) return;
+    if (typeof crudo !== 'string' || crudo.length > 12000) return;
     let m: DeAnfitrion | DeInvitado;
     try { m = JSON.parse(crudo); } catch { return; }
     if (!m || typeof m !== 'object') return;
@@ -82,6 +87,8 @@ export class Sala extends DurableObject<Env> {
     if (mural) this.a(ws, { t: 'mural', mural });
     this.a(ws, { t: 'vista', vista });
     this.a(ws, { t: 'puente', progreso: (await this.ctx.storage.get<number>('puente')) ?? 0 });
+    const marcador = await this.ctx.storage.get<Marcador>('marcador');
+    if (marcador) this.a(ws, { t: 'marcador', marcador });
     const d = await this.ctx.storage.get<Deseo>('d:' + id);
     if (d) this.a(ws, { t: 'mi-deseo', texto: d.texto });
     if (vista.tipo === 'encuesta') this.a(ws, await this.votos(vista.id, vista.opciones.length, id));
@@ -92,19 +99,22 @@ export class Sala extends DurableObject<Env> {
 
   private async deAnfitrion(m: DeAnfitrion) {
     if (m.t === 'vista' && m.vista && typeof m.vista.tipo === 'string') {
-      await this.ctx.storage.put('vista', m.vista);
       this.aInvitados({ t: 'vista', vista: m.vista });
+      void this.ctx.storage.put('vista', m.vista, YA);
       if (m.vista.tipo === 'encuesta') await this.avisarVotos(m.vista.id, m.vista.opciones.length);
     } else if (m.t === 'puente') {
       const progreso = Math.max(0, Math.min(1, Number(m.progreso) || 0));
-      await this.ctx.storage.put('puente', progreso);
-      this.aInvitados({ t: 'puente', progreso });
+      this.aInvitados({ t: 'puente', progreso, fuerza: Math.max(0, Math.min(1, Number(m.fuerza ?? 1) || 0)) });
+      void this.ctx.storage.put('puente', progreso, YA);
+    } else if (m.t === 'marcador') {
+      this.aInvitados({ t: 'marcador', marcador: m.marcador });
+      void this.ctx.storage.put('marcador', m.marcador, YA);
     } else if (m.t === 'calma') {
-      await this.ctx.storage.put('calma', !!m.si);
       this.aInvitados({ t: 'calma', si: !!m.si });
+      void this.ctx.storage.put('calma', !!m.si, YA);
     } else if (m.t === 'mural') {
-      await this.ctx.storage.put('mural', m.mural);
       this.aInvitados({ t: 'mural', mural: m.mural });
+      void this.ctx.storage.put('mural', m.mural, YA);
     } else if (m.t === 'reiniciar') {
       // Borra lo jugado (votos, deseos, puente) y conserva la llave y la gente conectada.
       for (const prefix of ['v:', 'd:']) {
@@ -116,7 +126,7 @@ export class Sala extends DurableObject<Env> {
         if (vivos.has(p.id)) await this.ctx.storage.put<Ficha>(k, { ...p, listo: false });
         else await this.ctx.storage.delete(k);
       }
-      await this.ctx.storage.put('puente', 0);
+      await this.ctx.storage.put('puente', 0); await this.ctx.storage.delete('marcador');
       this.aInvitados({ t: 'reiniciada' });
       this.aAnfitrion({ t: 'deseos', deseos: [] });
       await this.avisarGente();
@@ -149,6 +159,27 @@ export class Sala extends DurableObject<Env> {
         this.aAnfitrion(msg);
         return this.aInvitados(msg, ws);
       }
+      case 'puntos': {
+        const n = Math.trunc(Number(m.n));
+        if (Number.isFinite(n)) this.aAnfitrion({ t: 'puntos', id, n: Math.max(0, Math.min(9999, n)) });
+        return;
+      }
+      case 'elige':
+        if (typeof m.quien !== 'string' || m.quien.length > 40) return;
+        // Nadie vota por el suyo, salvo que esté a solas en la sala
+        if (m.quien === id && this.vivos().size > 1) return;
+        return this.aAnfitrion({ t: 'elige', id, quien: m.quien });
+      case 'dibujo': {
+        // Vacío también vale: es quien borró todo su retrato
+        if (!Array.isArray(m.trazos) || m.trazos.length > MAX_TRAZOS) return;
+        let libres = MAX_DIBUJO; const entero = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(Number(v)) || 0));
+        const trazos = m.trazos.filter(Array.isArray).map(([lapiz, ...q]) => {
+          const pts = q.slice(0, Math.max(0, Math.min(libres, q.length)) & ~1).map((v) => entero(v, HOJA)); libres -= pts.length + 1;
+          return [entero(lapiz, BORRADOR * 3 + 2), ...pts];
+        }).filter((q) => q.length > 2);
+        this.aAnfitrion({ t: 'dibujo', id, trazos });
+        return;
+      }
       case 'cuadrito':
         if (Number.isInteger(m.i)) this.aAnfitrion({ t: 'cuadrito', id, i: m.i });
         return;
@@ -157,8 +188,8 @@ export class Sala extends DurableObject<Env> {
       case 'voto': {
         const v = await this.vista();
         if (v.tipo !== 'encuesta' || v.cerrada || v.id !== m.encuesta) return;
-        if (!Number.isInteger(m.opcion) || m.opcion < 0 || m.opcion >= v.opciones.length) return;
-        await this.ctx.storage.put(`v:${v.id}:${id}`, m.opcion);
+        if (!Number.isInteger(m.opcion) || m.opcion < -1 || m.opcion >= v.opciones.length) return;
+        if (m.opcion < 0) void this.ctx.storage.delete(`v:${v.id}:${id}`, YA); else void this.ctx.storage.put(`v:${v.id}:${id}`, m.opcion, YA);
         return this.avisarVotos(v.id, v.opciones.length);
       }
       case 'deseo': {
@@ -197,18 +228,20 @@ export class Sala extends DurableObject<Env> {
     this.aInvitados(m, salvo);
   }
 
-  private async votos(encuesta: string, n: number, id?: string): Promise<DeServidor> {
-    const conteo: number[] = Array(n).fill(0);
-    const todos = await this.ctx.storage.list<number>({ prefix: `v:${encuesta}:` });
+  private async contar(encuesta: string, n: number) {
+    const conteo: number[] = Array(n).fill(0), prefix = `v:${encuesta}:`;
+    const todos = await this.ctx.storage.list<number>({ prefix });
     for (const o of todos.values()) if (o < n) conteo[o]++;
-    return { t: 'votos', encuesta, conteo, tuyo: id ? todos.get(`v:${encuesta}:${id}`) : undefined };
+    return (id?: string): DeServidor => ({ t: 'votos', encuesta, conteo, tuyo: id ? todos.get(prefix + id) : undefined });
   }
+  private async votos(encuesta: string, n: number, id?: string) { return (await this.contar(encuesta, n))(id); }
 
   private async avisarVotos(encuesta: string, n: number) {
-    this.aAnfitrion(await this.votos(encuesta, n));
+    const de = await this.contar(encuesta, n);
+    this.aAnfitrion(de());
     for (const w of this.ctx.getWebSockets()) {
       const a = w.deserializeAttachment() as Adjunto;
-      if (a.rol === 'invitado') this.a(w, await this.votos(encuesta, n, a.id));
+      if (a.rol === 'invitado') this.a(w, de(a.id));
     }
   }
 

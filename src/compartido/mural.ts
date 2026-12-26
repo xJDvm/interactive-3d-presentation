@@ -1,6 +1,7 @@
 /** La foto que se revela entre todos: cómo se reparte en cuadritos y cómo se pinta la niebla. */
 
 import type { Mural } from './protocolo';
+import { recurso } from './recursos';
 export type { Mural };
 export interface Rect { x: number; y: number; w: number; h: number }
 
@@ -78,7 +79,7 @@ export async function fotoCuadrada(src: string, indice: number, lado: number): P
   const cv = document.createElement('canvas'); cv.width = cv.height = lado;
   const c = cv.getContext('2d')!;
   if (src) {
-    const im = new Image(); im.src = '/' + src.replace(/^\//, '');
+    const im = new Image(); im.src = recurso(src);
     try {
       await im.decode();
       const l = Math.min(im.naturalWidth, im.naturalHeight);

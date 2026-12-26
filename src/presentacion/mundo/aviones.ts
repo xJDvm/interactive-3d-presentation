@@ -2,6 +2,7 @@ import { THREE, V, malla, grupo, mate, caja, esfera, lienzo, escribir, azar, lim
 import { Persona } from './persona';
 import { flores, isla, pasto } from './piezas';
 import { ritmo } from './ritmo';
+import { etiqueta } from './lanzados';
 import type { Mundo } from './mundos';
 import { MENSAJES, PAREJA } from '../../contenido/historia';
 
@@ -23,7 +24,7 @@ const CORAZON = (() => {
 })();
 const corazon = (q: number) => CORAZON.getPointAt(((q % 1) + 1) % 1);
 
-interface Vuelo { m: THREE.Mesh; a: THREE.Vector3; b: THREE.Vector3; alto: number; fondo: number; q: number; dura: number }
+interface Vuelo { m: THREE.Mesh; nom?: THREE.Sprite; a: THREE.Vector3; b: THREE.Vector3; alto: number; fondo: number; q: number; dura: number }
 
 /**
  * Dos azoteas de noche. Tomas: 0 = van y vienen los primeros mensajes; 1 = la sala lanza aviones
@@ -96,11 +97,13 @@ export class Azoteas implements Mundo {
   }
 
   /** Un avión cruza de una azotea a la otra. Lo llaman los mensajes y cada teléfono. */
-  lanzar(de: 'el' | 'ella', color?: string) {
+  lanzar(de: 'el' | 'ella', color?: string, nombre?: string) {
     if (this.vuelos.length > 45) return;
     const l = de === 'el' ? -1 : 1, r = () => Math.random() - 0.5, m = malla(this.geo, color ? this.material(color) : this.papel, this.raiz);
     m.castShadow = false; m.scale.setScalar(color ? 0.8 : 1.15);
-    this.vuelos.push({ m, a: V(l * (LADO - 0.8), TECHO + 1.1, 0.7), b: V(-l * (LADO - 0.7), TECHO + 1.0 + r() * 0.5, 0.6), alto: color ? 0.3 + Math.random() * 1.3 : 1.2, fondo: color ? r() * 2.4 : 0.5, q: 0, dura: color ? 2 + Math.random() * 0.8 : 2.3 });
+    // Con el nombre de la luciérnaga que lo mandó
+    const nom = color && nombre ? etiqueta(nombre, color) : undefined; if (nom) { nom.scale.set(2.6, 0.65, 1); nom.position.set(l * (LADO - 0.8), TECHO + 0.7, 0.7); this.raiz.add(nom); }
+    this.vuelos.push({ m, nom, a: V(l * (LADO - 0.8), TECHO + 1.1, 0.7), b: V(-l * (LADO - 0.7), TECHO + 1.0 + r() * 0.5, 0.6), alto: color ? 0.3 + Math.random() * 1.3 : 1.2, fondo: color ? r() * 2.4 : 0.5, q: 0, dura: color ? 2 + Math.random() * 0.8 : 2.3 });
   }
 
   private decir() {
@@ -130,9 +133,10 @@ export class Azoteas implements Mundo {
 
     this.vuelos = this.vuelos.filter((v) => {
       v.q += dt / v.dura;
-      if (v.q >= 1) { this.raiz.remove(v.m); if (v.m.material !== this.papel) (v.m.material as THREE.Material).dispose(); return false; }
+      if (v.q >= 1) { this.raiz.remove(v.m); if (v.nom) this.raiz.remove(v.nom); if (v.m.material !== this.papel) (v.m.material as THREE.Material).dispose(); return false; }
       const donde = (q: number) => V().lerpVectors(v.a, v.b, q).add(V(0, Math.sin(q * Math.PI) * v.alto + Math.sin(q * 9) * 0.1, Math.sin(q * Math.PI) * v.fondo));
       v.m.position.copy(donde(v.q)); v.m.lookAt(this.raiz.localToWorld(donde(v.q + 0.02))); v.m.rotateZ(Math.sin(v.q * 7) * 0.35);
+      if (v.nom) { v.nom.position.copy(v.m.position); v.nom.position.y -= 0.5; }
       return true;
     });
 

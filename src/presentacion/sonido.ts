@@ -1,34 +1,46 @@
 /** Voz de la Luna y música de fondo. Todo suena desde la computadora que presenta. */
 
 import { Efectos } from '../compartido/efectos';
+import { Banda, type Golpe, type Tema } from './banda';
+import { bajar } from '../compartido/recursos';
+import { suena } from '../contenido/historia';
 
-type Manifiesto = Record<string, { archivo: string; texto: string }>;
+/** `palabras`: el segundo en que empieza cada palabra, si se midió. */
+type Manifiesto = Record<string, { archivo: string; texto: string; palabras?: number[] }>;
 
 export class Sonido {
   private ctx?: AudioContext;
   private analizador?: AnalyserNode;
   private datos = new Float32Array(1024);
   private busVoz?: GainNode;
-  private busMusica?: GainNode;
   private manifiesto: Manifiesto = {};
   private archivos = new Map<string, ArrayBuffer>();
   private buffers = new Map<string, AudioBuffer>();
   private fuente?: AudioBufferSourceNode;
   private turno = 0;
   private sinteticaDesde = 0;
-  private sig = 0;
-  private compas = 0;
+  private banda?: Banda;
+  private elTema: Tema = 'cuna';
   private efectos?: Efectos;
   private ultimo = new Map<string, number>();
+  private vozDesde = 0;
   hablando = false;
+  /** Corta la música en seco, para las interrupciones. */
+  silencio = false;
   musica = true;
   get activo() { return !!this.ctx; }
 
-  async cargar() {
-    try { this.manifiesto = await (await fetch('/voces/manifiesto.json')).json(); } catch { return; }
-    await Promise.all(Object.entries(this.manifiesto).map(async ([id, v]) => {
-      try { const r = await fetch('/voces/' + v.archivo); if (r.ok) this.archivos.set(id, await r.arrayBuffer()); } catch { /* se usará la voz del navegador */ }
-    }));
+  /** Una tarea por voz: la baja y la deja descomprimida, lista para sonar al instante. */
+  async voces(): Promise<(() => Promise<void>)[]> {
+    const b = await bajar('/voces/manifiesto.json');
+    try { this.manifiesto = b ? JSON.parse(await b.text()) : {}; } catch { this.manifiesto = {}; }
+    // Antes de la primera tecla no se puede sonar, pero sí descomprimir, a la misma frecuencia que usará la computadora
+    const c = new AudioContext(), taller = new OfflineAudioContext(1, 1, c.sampleRate); void c.close();
+    return Object.entries(this.manifiesto).map(([id, v]) => async () => {
+      const a = await (await bajar('/voces/' + v.archivo))?.arrayBuffer(); if (!a) return;
+      this.archivos.set(id, a);
+      await taller.decodeAudioData(a.slice(0)).then((x) => { this.buffers.set(id, x); }, () => { /* se usará la voz del navegador */ });
+    });
   }
 
   /** El navegador exige una tecla o clic antes de dejar sonar algo. */
@@ -40,15 +52,13 @@ export class Sonido {
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3;
     this.busVoz.gain.value = 1.35;
     this.busVoz.connect(this.analizador).connect(comp).connect(c.destination);
-    this.busMusica = c.createGain(); this.busMusica.gain.value = 0;
-    this.busMusica.connect(c.destination);
-    for (const [id, a] of this.archivos) c.decodeAudioData(a.slice(0)).then((b) => this.buffers.set(id, b)).catch(() => {});
+    this.banda = new Banda(c); this.banda.musica.gain.value = 0; this.banda.poner(this.elTema);
     this.efectos = new Efectos(c, c.destination, 0.5);
-    this.sig = c.currentTime + 0.3;
     setInterval(() => this.tocar(), 200);
   }
 
-  async hablar(id: string, texto: string, alTerminar: () => void) {
+  /** `muda`: sin audio grabado no usa la voz del navegador, solo espera lo que tardaría en leerse. */
+  async hablar(id: string, texto: string, alTerminar: () => void, muda = false) {
     this.callar();
     if (!this.ctx) return;
     const turno = ++this.turno;
@@ -61,15 +71,15 @@ export class Sonido {
       if (turno !== this.turno) return;
       if (b) {
         const f = (this.fuente = this.ctx.createBufferSource());
-        f.buffer = b; f.connect(this.busVoz!); f.onended = fin; f.start(this.ctx.currentTime + 0.12);
+        f.buffer = b; f.connect(this.busVoz!); f.onended = fin; this.vozDesde = this.ctx.currentTime + 0.12; f.start(this.vozDesde);
         return;
       }
     }
     const duracion = 900 + texto.length * 68;
     const voz = 'speechSynthesis' in window ? speechSynthesis.getVoices().filter((v) => v.lang.startsWith('es')).sort((a, b) => nota(b) - nota(a))[0] : undefined;
     this.sinteticaDesde = performance.now();
-    if (!voz) { setTimeout(fin, duracion); return; }
-    const u = new SpeechSynthesisUtterance(texto);
+    if (!voz || muda) { setTimeout(fin, duracion); return; }
+    const u = new SpeechSynthesisUtterance(suena(texto));
     u.voice = voz; u.lang = voz.lang; u.rate = 0.98; u.pitch = 1.12;
     u.onend = fin; u.onerror = fin;
     speechSynthesis.speak(u);
@@ -80,6 +90,14 @@ export class Sonido {
     const b = this.manifiesto[id]?.texto === texto ? this.buffers.get(id) : undefined;
     return b?.duration ?? 0.9 + texto.length * 0.068;
   }
+
+  /** Segundos que lleva sonando la frase; -1 si no hay nadie hablando. */
+  segundo() {
+    if (!this.hablando) return -1;
+    return this.fuente ? this.ctx!.currentTime - this.vozDesde : this.sinteticaDesde ? (performance.now() - this.sinteticaDesde) / 1000 : -1;
+  }
+  /** Cuándo empieza cada palabra, medido sobre la grabación. */
+  palabras(id: string, texto: string) { const v = this.manifiesto[id]; return v?.texto === texto && v.palabras?.length === texto.split(/\s+/).length ? v.palabras : undefined; }
 
   callar() {
     this.turno++; this.hablando = false; this.sinteticaDesde = 0;
@@ -129,20 +147,15 @@ export class Sonido {
   /** Arpegio de celebración. */
   fanfarria() { [0, 2, 4, 5, 7, 10].forEach((g, i) => setTimeout(() => this.campana(g, 0.17), i * 95)); }
 
-  /** Cajita de música generada al vuelo, así no hay canciones con derechos. */
+  /** Deja sonando el tema de este momento. Si aún no hay audio, empieza al activarlo. */
+  tema(t: Tema) { this.elTema = t; this.banda?.poner(t); }
+  /** Golpe suelto: impacto, redoble, disco rayado… */
+  golpe(g: Golpe) { if (this.ctx?.state === 'running') this.banda!.golpe(g); }
+
   private tocar() {
-    const c = this.ctx!, bus = this.busMusica!;
-    bus.gain.setTargetAtTime(this.musica ? (this.hablando ? 0.16 : 0.42) : 0, c.currentTime, 0.5);
-    if (c.state !== 'running') return;
-    if (this.sig < c.currentTime) this.sig = c.currentTime + 0.1;
-    const ACORDES = [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17]], DIBUJO = [0, 2, 1, 3, 2, 1], paso = 0.36;
-    while (this.sig < c.currentTime + 0.7) {
-      const i = this.compas % 6, ac = ACORDES[Math.floor(this.compas / 12) % 4];
-      const hz = (s: number) => 261.63 * 2 ** (s / 12);
-      if (i !== 4 || this.compas % 12 < 6) this.nota(hz(ac[DIBUJO[i]] + 12), this.sig, 1.6, 0.1, bus);
-      if (i === 0) { this.nota(hz(ac[0] - 12), this.sig, 2.4, 0.16, bus); if (this.compas % 24 === 12) this.nota(hz(ac[2] + 24), this.sig, 2.2, 0.06, bus); }
-      this.sig += paso; this.compas++;
-    }
+    const c = this.ctx!, b = this.banda!;
+    b.musica.gain.setTargetAtTime(this.musica && !this.silencio ? (this.hablando ? 0.25 : 0.9) : 0, c.currentTime, this.silencio ? 0.05 : this.hablando ? 0.2 : 0.6);
+    if (c.state === 'running') b.programar(c.currentTime + 0.7);
   }
 }
 

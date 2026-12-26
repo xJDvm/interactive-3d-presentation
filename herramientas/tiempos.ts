@@ -6,7 +6,7 @@ import { HISTORIA } from '../src/contenido/historia.ts';
 const dir = `${existsSync('privado/contenido.ts') ? 'privado' : 'ejemplo'}/public/voces`;
 const voces = JSON.parse(readFileSync(`${dir}/manifiesto.json`, 'utf8')) as Record<string, { archivo: string; texto: string }>;
 /** Lo que dura el juego de cada momento si no trae `juego`. */
-const JUEGO: Record<string, number> = { sala: 1.5, mira: 8, puente: 20, pasos: 14, recuerdo: 14, encuesta: 11, deseo: 40, fin: 10, luces: 20, aviones: 20, globo: 14 };
+const JUEGO: Record<string, number> = { sala: 1.5, mira: 8, puente: 20, pasos: 14, recuerdo: 14, encuesta: 11, deseo: 40, fin: 10, luces: 20, aviones: 20, globo: 14, dibujo: 14, tabla: 4 };
 const reloj = (s: number) => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
 let estimadas = 0, habla = 0, juega = 0;
 
@@ -24,7 +24,7 @@ console.log('Escena       Momentos   Voz    Juego   Total   Va por');
 let total = 0;
 for (const e of HISTORIA) {
   let v = 0, j = 0;
-  e.momentos.forEach((m, i) => { v += voz(m.id, m.voz) + (i ? 0.7 : 2.3); j += m.juego ?? (e.id === 'qr' ? 45 : JUEGO[m.vista.tipo] ?? 8); });
+  e.momentos.forEach((m, i) => { const r = Object.values(m.reaccion ?? {}); v += (r.length ? Math.max(...r.map((x) => voz(x.id, x.voz))) : voz(m.id, m.voz)) + (m.espera ?? 0) + (i ? 0.7 : 2.3); j += m.juego ?? (e.id === 'qr' ? 45 : JUEGO[m.vista.tipo] ?? 8); });
   habla += v; juega += j; total += v + j;
   console.log(e.id.padEnd(12), String(e.momentos.length).padStart(6), reloj(v).padStart(8), reloj(j).padStart(8), reloj(v + j).padStart(7), reloj(total).padStart(8));
 }

@@ -2,9 +2,11 @@
 
 Una historia contada en 3D en el navegador: un narrador animado habla con voz propia, se avanza con el teclado y, desde un código QR, cada invitado participa con su teléfono en tiempo real.
 
+En los teléfonos se juega, se dibuja, se vota y se lanzan cosas a la pantalla. Un segundo personaje, el Heraldo, interrumpe el cuento con pruebas por puntos y corona a quien gane.
+
 Nació como la dinámica de diapositivas de una pijamada. El contenido incluido es un ejemplo inventado.
 
-**Hecho con** TypeScript, Three.js, Vite y Cloudflare Workers con Durable Objects (WebSockets). Los efectos de sonido se generan en el navegador.
+**Hecho con** TypeScript, Three.js, Vite y Cloudflare Workers con Durable Objects (WebSockets). La música y los efectos de sonido se generan en el navegador.
 
 ## Empezar
 

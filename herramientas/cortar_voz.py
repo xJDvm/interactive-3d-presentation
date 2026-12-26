@@ -8,7 +8,7 @@ Con --solo id1 id2 se hace lo mismo solo con esos momentos.
 import argparse, json, re, subprocess, sys, tempfile
 from pathlib import Path
 
-from generar_voces import CONFIG, MANIFIESTO, VOCES, duracion, guion, masterizar
+from generar_voces import CONFIG, MANIFIESTO, VOCES, duracion, guion, masterizar, suena
 
 PAUSA = "[long pause]"
 
@@ -64,11 +64,11 @@ def main():
     momentos = [(i, t) for i, t in guion() if not a.solo or i in a.solo]
     if not momentos: sys.exit("No existe ninguno de esos momentos")
     if a.texto:
-        print(f"\n\n{PAUSA}\n\n".join(t for _, t in momentos))
+        print(f"\n\n{PAUSA}\n\n".join(suena([t for _, t in momentos])))
         return
     if not a.audio: sys.exit("Falta el audio (o --texto)")
 
-    tramos, ritmo = cortes(silencios(a.audio), duracion(a.audio), [len(t) for _, t in momentos])
+    tramos, ritmo = cortes(silencios(a.audio), duracion(a.audio), [len(t) for t in suena([t for _, t in momentos])])
     mf = json.loads(MANIFIESTO.read_text()) if MANIFIESTO.exists() else {}
     filtro = json.loads(CONFIG.read_text()).get("filtro")
     dudosos = []
