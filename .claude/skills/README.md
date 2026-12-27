@@ -1,12 +1,12 @@
-# Catálogo de skills
+# Skill catalog
 
-Guías para que Claude Code arme contigo tu propia presentación. Ábrelas con `/nombre` o simplemente pide lo que quieres: Claude elige la que toca.
+Guides for Claude Code to build your own presentation with you. Open them with `/name` or just ask for what you want: Claude picks the right one.
 
-| Skill | Úsala para | Ejemplo de pedido |
+| Skill | Use it to | Sample request |
 |---|---|---|
-| [`crear-mi-presentacion`](crear-mi-presentacion/SKILL.md) | Empezar de cero y saber el orden de los pasos | «Quiero hacer la historia de mis abuelos» |
-| [`guion`](guion/SKILL.md) | Escribir lo que cuenta el narrador y repartirlo en momentos | «Ayúdame a escribir el guion con estos recuerdos» |
-| [`voz-narrador`](voz-narrador/SKILL.md) | Crear la voz, grabar el guion y ponerla en la presentación | «Ya tengo el audio de ElevenLabs» |
-| [`animacion-por-escenas`](animacion-por-escenas/SKILL.md) | Cambiar lo que se ve: cámaras, personajes, colores, escenas | «Que el final tenga fuegos artificiales» |
+| [`create-my-presentation`](create-my-presentation/SKILL.md) | Start from scratch and know the order of the steps | "I want to tell my grandparents' story" |
+| [`script`](script/SKILL.md) | Write what the narrator tells and split it into moments | "Help me write the script with these memories" |
+| [`narrator-voice`](narrator-voice/SKILL.md) | Create the voice, record the script and add it to the presentation | "I already have the ElevenLabs audio" |
+| [`scene-animation`](scene-animation/SKILL.md) | Change what is seen: cameras, characters, colors, scenes | "Make the ending have fireworks" |
 
-El orden normal es guion, voz y, al final, los retoques de animación.
+The usual order is script, voice and, at the end, the animation touches.

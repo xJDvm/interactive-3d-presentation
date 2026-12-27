@@ -1,41 +1,41 @@
-# Presentación 3D interactiva
+# Interactive 3D presentation
 
-Una historia contada en 3D en el navegador: un narrador animado habla con voz propia, se avanza con el teclado y, desde un código QR, cada invitado participa con su teléfono en tiempo real.
+A story told in 3D in the browser: an animated narrator speaks with its own voice, the presenter moves forward with the keyboard and, from a QR code, every guest takes part with their phone in real time.
 
-En los teléfonos se juega, se dibuja, se vota y se lanzan cosas a la pantalla. Un segundo personaje, el Heraldo, interrumpe el cuento con pruebas por puntos y corona a quien gane.
+On the phones people play, draw, vote and throw things at the screen. A second character, the Herald, interrupts the tale with challenges for points and crowns whoever wins.
 
-Nació como la dinámica de diapositivas de una pijamada. El contenido incluido es un ejemplo inventado.
+It started as the slide show of a sleepover. The included content is a made-up example. The code is in English; the example story, its voices and the on-screen texts are in Spanish.
 
-**Hecho con** TypeScript, Three.js, Vite y Cloudflare Workers con Durable Objects (WebSockets). La música y los efectos de sonido se generan en el navegador.
+**Built with** TypeScript, Three.js, Vite and Cloudflare Workers with Durable Objects (WebSockets). The music and sound effects are generated in the browser.
 
-## Empezar
+## Getting started
 
 ```bash
 npm ci
-npm run dev        # abre http://localhost:8787/presentar
+npm run dev        # open http://localhost:8787/present
 ```
 
-## Hacer la tuya
+## Make your own
 
 ```bash
-npm run privado    # copia el ejemplo a privado/, que git ignora
+npm run private    # copies the example to private/, which git ignores
 ```
 
-Con [Claude Code](https://claude.com/claude-code), pide «quiero hacer mi presentación»: las skills del [catálogo](.claude/skills/README.md) guían el guion, la voz y la animación.
+With [Claude Code](https://claude.com/claude-code), ask "I want to make my presentation": the skills in the [catalog](.claude/skills/README.md) guide the script, the voice and the animation.
 
-## Qué hay
+## What is inside
 
-| Carpeta | Qué es |
+| Folder | What it is |
 |---|---|
-| `src/` | El motor: presentación, teléfonos y servidor |
-| `ejemplo/` | Contenido de muestra: textos, fotos y voz |
-| `privado/` | Tu historia. No se sube; si existe, reemplaza al ejemplo |
-| `.claude/skills/` | Guías para Claude |
-| `herramientas/` | Voz, tiempos, pruebas y exportación |
-| `docs/` | Cómo funciona |
+| `src/` | The engine: presentation, phones and server |
+| `example/` | Sample content: texts, photos and voice |
+| `private/` | Your story. It is never pushed; if it exists, it replaces the example |
+| `.claude/skills/` | Guides for Claude |
+| `tools/` | Voice, timings, tests and export |
+| `docs/` | How it works |
 
-Solo lo tuyo se duplica, en `privado/`; el motor es uno.
+Only your content is duplicated, in `private/`; there is a single engine. The interface texts are in `src/content/ui-text.ts`.
 
-## Documentación
+## Documentation
 
-[Arquitectura](docs/arquitectura.md) · [Presentar](docs/presentar.md) · [Estructura y tiempos](docs/estructura.md) · [Teléfonos](docs/telefonos.md) · [Voces](docs/voces.md) · [Sonidos](docs/sonidos.md) · [Publicar en el portafolio](docs/portafolio.md)
+[Architecture](docs/architecture.md) · [Presenting](docs/presenting.md) · [Structure and timings](docs/structure.md) · [Phones](docs/phones.md) · [Voices](docs/voices.md) · [Sounds](docs/sounds.md) · [Publishing to a portfolio](docs/portfolio.md)
