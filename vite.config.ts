@@ -2,16 +2,16 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
-/** Si existe privado/contenido.ts se publica tu versión; si no, el ejemplo. */
-const carpeta = existsSync('privado/contenido.ts') ? 'privado' : 'ejemplo';
-console.log(`Contenido: ${carpeta}/`);
+/** If private/content.ts exists your version is published; otherwise, the example. */
+const folder = existsSync('private/content.ts') ? 'private' : 'example';
+console.log(`Content: ${folder}/`);
 
 export default defineConfig({
-  publicDir: `${carpeta}/public`,
-  resolve: { alias: { '@contenido': resolve(carpeta, 'contenido.ts') } },
+  publicDir: `${folder}/public`,
+  resolve: { alias: { '@content': resolve(folder, 'content.ts') } },
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 1200,
-    rollupOptions: { input: { telefono: 'index.html', presentar: 'presentar.html' } },
+    rollupOptions: { input: { phone: 'index.html', present: 'present.html' } },
   },
 });

@@ -3,9 +3,9 @@ dist/
 .wrangler/
 .dev.vars
 .env
-modelos-voz/
+voice-models/
 __pycache__/
 .DS_Store
 
-# Tu historia: texto, fotos y voz. Nunca se sube.
-privado/
+# Your story: text, photos and voice. Never pushed.
+private/
